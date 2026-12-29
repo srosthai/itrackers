@@ -120,6 +120,7 @@ function TransactionsContent() {
                                     {txs.map(tx => (
                                         <TransactionItem
                                             key={tx.transactionId}
+                                            href={`/transactions/${tx.transactionId}`}
                                             note={tx.note || ''}
                                             categoryName={getCategoryName(tx.categoryId)}
                                             amount={tx.amount}

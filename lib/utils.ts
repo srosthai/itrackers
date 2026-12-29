@@ -28,6 +28,13 @@ export function formatCurrency(
 }
 
 /**
+ * Format a file size, e.g. "91 KB"
+ */
+export function formatFileSize(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/**
  * Format date for display
  */
 export function formatDate(

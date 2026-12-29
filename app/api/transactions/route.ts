@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: files.error }, { status: 400 });
         }
 
+        const now = new Date().toISOString();
         const transaction: Transaction = {
             transactionId: generateId('tx'),
             userId: session.user.id,
@@ -107,8 +108,8 @@ export async function POST(request: NextRequest) {
             note: data.note ?? '',
             tags: data.tags ?? '',
             receiptUrl: files.attachments.length > 0 ? JSON.stringify(files.attachments) : '',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            createdAt: now,
+            updatedAt: now,
         };
 
         await addRow(SHEETS.TRANSACTIONS, transaction);

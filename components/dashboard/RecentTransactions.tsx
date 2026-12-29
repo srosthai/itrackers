@@ -34,7 +34,8 @@ export function RecentTransactions({ transactions }: { transactions: RecentTrans
                         const Icon = isIncome ? Icons.ArrowDown : Icons.ArrowUp;
                         const category = tx.categoryName || t('common.uncategorized');
                         return (
-                            <li key={tx.transactionId} className="flex items-center gap-3 py-3">
+                            <li key={tx.transactionId}>
+                                <Link href={`/transactions/${tx.transactionId}`} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-surface transition-colors">
                                 <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isIncome ? 'bg-brand/15 text-accent' : 'bg-danger/10 text-danger'}`}>
                                     <Icon className="w-4 h-4" />
                                 </span>
@@ -47,6 +48,7 @@ export function RecentTransactions({ transactions }: { transactions: RecentTrans
                                 <span className={`text-sm font-semibold tabular-nums ${isIncome ? 'text-accent' : 'text-danger'}`}>
                                     {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
                                 </span>
+                                </Link>
                             </li>
                         );
                     })}

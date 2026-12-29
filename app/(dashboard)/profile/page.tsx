@@ -19,7 +19,7 @@ export default function ProfilePage() {
         await signOut({ callbackUrl: '/login' });
     };
 
-    const sectionTitle = 'text-xs font-bold text-subtle uppercase tracking-widest px-2 mb-3';
+    const row = 'w-full flex items-center justify-between gap-4 px-4 min-h-14 text-sm font-medium';
 
     return (
         <div className="min-h-dvh">
@@ -27,66 +27,50 @@ export default function ProfilePage() {
                 <h1 className="text-xl font-bold text-ink">{t('profile.title')}</h1>
             </div>
 
-            <div className="max-w-3xl px-4 pb-28 space-y-6">
+            <div className="max-w-xl px-4 pb-28 space-y-6">
                 {status === 'loading' ? (
-                    <div className="h-28 rounded-2xl bg-surface animate-pulse" aria-hidden="true" />
+                    <div className="h-14 rounded-2xl bg-surface animate-pulse" aria-hidden="true" />
                 ) : (
-                    <section className="flex flex-wrap items-center gap-4 p-4 sm:p-5 bg-card rounded-2xl border border-line animate-list-in">
-                        <Avatar name={session?.user?.name} image={session?.user?.image} className="w-16 h-16 text-xl" />
-                        <div className="flex-1 min-w-40">
-                            <h2 className="text-lg font-bold text-ink truncate">{session?.user?.name || 'User'}</h2>
+                    <section className="flex items-center gap-4 animate-list-in">
+                        <Avatar name={session?.user?.name} image={session?.user?.image} className="w-14 h-14 text-lg" />
+                        <div className="flex-1 min-w-0">
+                            <h2 className="font-semibold text-ink truncate">{session?.user?.name || 'User'}</h2>
                             <p className="text-sm text-muted truncate">{session?.user?.email}</p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setIsEditing(true)}
-                            className="w-full sm:w-auto h-11 px-4 flex items-center justify-center gap-2 rounded-xl border border-line-strong text-sm font-semibold text-ink hover:bg-surface transition-colors"
+                            aria-label={t('profile.edit')}
+                            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl text-muted hover:text-ink hover:bg-surface transition-colors"
                         >
-                            <Icons.Pencil className="w-4 h-4" />
-                            {t('profile.edit')}
+                            <Icons.Pencil className="w-5 h-5" />
                         </button>
                     </section>
                 )}
 
-                {/* On desktop these switches are in the sidebar */}
-                <section className="lg:hidden animate-list-in" style={{ '--i': 1 } as React.CSSProperties}>
-                    <h2 className={sectionTitle}>{t('profile.appearance')}</h2>
-                    <div className="p-4 space-y-4 bg-card rounded-2xl border border-line">
-                        <ThemeToggle />
-                        <LanguageToggle />
+                <div className="rounded-2xl bg-card border border-line divide-y divide-line overflow-hidden animate-list-in" style={{ '--i': 1 } as React.CSSProperties}>
+                    {/* On desktop these switches are in the sidebar */}
+                    <div className={`${row} py-2 text-ink lg:hidden`}>
+                        <span>{t('profile.appearance')}</span>
+                        <div className="w-48"><ThemeToggle /></div>
                     </div>
-                </section>
-
-                <section className="animate-list-in" style={{ '--i': 2 } as React.CSSProperties}>
-                    <h2 className={sectionTitle}>{t('profile.general')}</h2>
-                    <Link href="/categories" className="flex items-center gap-4 p-4 bg-card rounded-2xl border border-line hover:bg-surface transition-colors">
-                        <span className="w-10 h-10 rounded-xl bg-brand/15 flex items-center justify-center">
-                            <Icons.Tag className="w-5 h-5 text-accent" />
-                        </span>
-                        <span className="flex-1">
-                            <span className="block text-sm font-semibold text-ink">{t('profile.categories')}</span>
-                            <span className="block text-xs text-subtle">{t('profile.categoriesDesc')}</span>
-                        </span>
-                        <Icons.ChevronRight className="w-5 h-5 text-subtle" />
+                    <div className={`${row} py-2 text-ink lg:hidden`}>
+                        <span>{t('profile.language')}</span>
+                        <div className="w-48"><LanguageToggle /></div>
+                    </div>
+                    <Link href="/categories" className={`${row} text-ink hover:bg-surface transition-colors`}>
+                        {t('profile.categories')}
+                        <Icons.ChevronRight className="w-4 h-4 text-subtle" />
                     </Link>
-                </section>
-
-                <section className="animate-list-in" style={{ '--i': 3 } as React.CSSProperties}>
-                    <h2 className={sectionTitle}>{t('profile.account')}</h2>
                     <button
                         type="button"
                         onClick={handleLogout}
                         disabled={isLoggingOut}
-                        className="w-full flex items-center gap-4 p-4 bg-danger/10 rounded-2xl border border-danger/20 hover:bg-danger/15 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                        className={`${row} text-danger hover:bg-danger/10 transition-colors disabled:opacity-70 disabled:cursor-not-allowed`}
                     >
-                        <span className="w-10 h-10 rounded-xl bg-danger/15 flex items-center justify-center">
-                            <Icons.Logout className="w-5 h-5 text-danger" />
-                        </span>
-                        <span className="text-sm font-semibold text-danger">
-                            {isLoggingOut ? t('profile.loggingOut') : t('profile.logout')}
-                        </span>
+                        {isLoggingOut ? t('profile.loggingOut') : t('profile.logout')}
                     </button>
-                </section>
+                </div>
             </div>
 
             {isEditing && <ProfileModal onClose={() => setIsEditing(false)} />}

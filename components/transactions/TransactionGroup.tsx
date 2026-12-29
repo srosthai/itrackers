@@ -32,6 +32,7 @@ export function TransactionGroup({ title, transactions }: TransactionGroupProps)
                 {transactions.map((tx) => (
                     <TransactionItem
                         key={tx.transactionId}
+                        href={`/transactions/${tx.transactionId}`}
                         note={tx.note}
                         categoryName={tx.categoryId || 'Uncategorized'}
                         amount={tx.amount}

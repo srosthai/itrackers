@@ -8,7 +8,6 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 
 // Auth.js sends failed sign-ins back to /login?error=<code>
@@ -44,8 +43,6 @@ interface UseLoginFormReturn {
 }
 
 export function useLoginForm(): UseLoginFormReturn {
-    const router = useRouter();
-
     // Form state
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -92,14 +89,14 @@ export function useLoginForm(): UseLoginFormReturn {
                     : 'We could not sign you in. Please try again in a moment.');
                 setIsEmailLoading(false);
             } else {
-                router.push('/dashboard');
-                router.refresh();
+                // A full page load, so nothing kept in memory for a previous user is shown
+                window.location.assign('/dashboard');
             }
         } catch (err) {
             setError('An unexpected error occurred. Please try again.');
             setIsEmailLoading(false);
         }
-    }, [email, password, router]);
+    }, [email, password]);
 
     const handleGoogleLogin = useCallback(async () => {
         setIsGoogleLoading(true);

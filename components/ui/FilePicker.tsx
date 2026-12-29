@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Icons } from './Icons';
 import { useLanguage } from '@/components/providers';
 import { MAX_ATTACHMENTS, RECEIPT_TYPES, getFileError, type Attachment } from '@/lib/attachments';
+import { formatFileSize } from '@/lib/utils';
 
 interface FilePickerProps {
     saved: Attachment[];
@@ -14,9 +15,6 @@ interface FilePickerProps {
     onPendingChange: (pending: File[]) => void;
     disabled?: boolean;
 }
-
-const formatSize = (bytes: number) =>
-    bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 export function FilePicker({ saved, pending, onSavedChange, onPendingChange, disabled = false }: FilePickerProps) {
     const { t } = useLanguage();
@@ -46,7 +44,7 @@ export function FilePicker({ saved, pending, onSavedChange, onPendingChange, dis
             ) : (
                 <span className="flex-1 min-w-0 truncate text-sm text-ink">{name}</span>
             )}
-            <span className="text-xs text-subtle shrink-0">{formatSize(size)}</span>
+            <span className="text-xs text-subtle shrink-0">{formatFileSize(size)}</span>
             <button
                 type="button"
                 onClick={onRemove}

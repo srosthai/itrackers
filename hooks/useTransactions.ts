@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Attachment } from '@/lib/attachments';
 
 export interface Transaction {
@@ -21,6 +21,7 @@ export interface Transaction {
     tags?: string;
     attachments?: Attachment[];
     createdAt?: string;
+    updatedAt?: string;
 }
 
 interface TransactionsStats {
@@ -58,16 +59,42 @@ interface UseTransactionsReturn {
     groupedTransactions: Record<string, Transaction[]>;
 }
 
+// Kept while the app is open, so coming back from a transaction's page shows the
+// same filters and list at once. Signing in or out reloads the page, which clears it.
+let lastFilters: TransactionFilters = {};
+let lastTransactions: Transaction[] | null = null;
+// Only the newest request may change the list; slower, older answers are ignored
+let latestRequest = 0;
+
+/** Call after changing a transaction elsewhere, so the old list isn't shown again. */
+export function forgetTransactionList() {
+    lastTransactions = null;
+    latestRequest++;
+}
+
+/** A transaction from the last loaded list, to show while its page loads. */
+export function getListedTransaction(id: string): Transaction | null {
+    return lastTransactions?.find((tx) => tx.transactionId === id) ?? null;
+}
+
 export function useTransactions(): UseTransactionsReturn {
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [transactions, setTransactions] = useState<Transaction[]>(lastTransactions ?? []);
+    const [isLoading, setIsLoading] = useState(!lastTransactions);
+    const isShowingLastList = useRef(!!lastTransactions);
     const [error, setError] = useState<string | null>(null);
 
     // Filters
-    const [filters, setFilters] = useState<TransactionFilters>({});
+    const [filters, setFilters] = useState<TransactionFilters>(lastFilters);
+
+    useEffect(() => {
+        lastFilters = filters;
+    }, [filters]);
 
     const fetchTransactions = useCallback(async () => {
-        setIsLoading(true);
+        // The first load after coming back refreshes quietly behind the last list
+        if (!isShowingLastList.current) setIsLoading(true);
+        isShowingLastList.current = false;
+        const request = ++latestRequest;
         try {
             // Build query params
             const params = new URLSearchParams();
@@ -77,15 +104,22 @@ export function useTransactions(): UseTransactionsReturn {
             if (filters.type) params.append('type', filters.type);
 
             const res = await fetch(`/api/transactions?${params.toString()}`);
-            if (!res.ok) throw new Error('Failed to fetch transactions');
+            if (request !== latestRequest) return;
+            if (!res.ok) {
+                lastTransactions = null;
+                throw new Error('Failed to fetch transactions');
+            }
 
             const data = await res.json();
+            if (request !== latestRequest) return;
             setTransactions(data.transactions || []);
+            lastTransactions = data.transactions || [];
             setError(null);
         } catch (err) {
+            if (request !== latestRequest) return;
             setError(err instanceof Error ? err.message : 'Unknown error');
         } finally {
-            setIsLoading(false);
+            if (request === latestRequest) setIsLoading(false);
         }
     }, [filters.categoryId, filters.startDate, filters.endDate, filters.type]);
 

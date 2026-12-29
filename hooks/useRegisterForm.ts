@@ -122,8 +122,8 @@ export function useRegisterForm(): UseRegisterFormReturn {
             if (result?.error) {
                 router.push('/login?registered=true');
             } else {
-                router.push('/dashboard');
-                router.refresh();
+                // A full page load, so nothing kept in memory for a previous user is shown
+                window.location.assign('/dashboard');
             }
         } catch (err) {
             setError('An unexpected error occurred. Please try again.');

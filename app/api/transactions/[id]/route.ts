@@ -57,7 +57,7 @@ export async function GET(request: NextRequest, props: RouteParams) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        return NextResponse.json({ transaction: { ...transaction, attachments: parseAttachments(transaction.receiptUrl) } });
+        return NextResponse.json({ transaction: { ...transaction, amount: Number(transaction.amount), attachments: parseAttachments(transaction.receiptUrl) } });
     } catch (error) {
         console.error('Error fetching transaction:', error);
         return NextResponse.json(
@@ -101,7 +101,10 @@ export async function PATCH(request: NextRequest, props: RouteParams) {
                 return NextResponse.json({ error: files.error }, { status: 400 });
             }
             attachments = files.attachments;
-            updates.receiptUrl = attachments.length > 0 ? JSON.stringify(attachments) : '';
+            // Older rows may hold a plain link here; keep it unless files are added
+            if (existing.length > 0 || attachments.length > 0) {
+                updates.receiptUrl = attachments.length > 0 ? JSON.stringify(attachments) : '';
+            }
         }
 
         const updatedTransaction = await updateRow<Transaction>(
@@ -118,7 +121,7 @@ export async function PATCH(request: NextRequest, props: RouteParams) {
         const keptKeys = new Set(attachments.map((a) => a.key));
         await deleteFiles(getOwnedKeys(existing, session.user.id).filter((key) => !keptKeys.has(key)));
 
-        return NextResponse.json({ success: true, transaction: { ...updatedTransaction, attachments } });
+        return NextResponse.json({ success: true, transaction: { ...updatedTransaction, amount: Number(updatedTransaction.amount), attachments } });
     } catch (error) {
         console.error('Error updating transaction:', error);
         return NextResponse.json(

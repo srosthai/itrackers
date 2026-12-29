@@ -9,12 +9,15 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { Icons } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { formatDate } from '@/lib/date';
 import { formatCurrency } from '@/lib/utils';
 
 interface TransactionItemProps {
+    /** Address of the details page */
+    href: string;
     note: string;
     categoryName: string;
     amount: number;
@@ -25,7 +28,7 @@ interface TransactionItemProps {
     onDelete?: () => void;
 }
 
-export function TransactionItem({ note, categoryName, amount, type, date, fileCount = 0, onEdit, onDelete }: TransactionItemProps) {
+export function TransactionItem({ href, note, categoryName, amount, type, date, fileCount = 0, onEdit, onDelete }: TransactionItemProps) {
     const { t, locale } = useLanguage();
     const isIncome = type === 'income';
 
@@ -112,7 +115,7 @@ export function TransactionItem({ note, categoryName, amount, type, date, fileCo
 
     return (
         <div className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4 px-3 sm:px-4 hover:bg-surface/50 active:bg-surface/50 transition-colors rounded-xl mx-1.5 sm:mx-2 relative">
-            <button type="button" onClick={onEdit} className="flex flex-1 min-w-0 items-center gap-3 sm:gap-4 text-left rounded-lg">
+            <Link href={href} className="flex flex-1 min-w-0 items-center gap-3 sm:gap-4 text-left rounded-lg">
             {/* Icon */}
             <span className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${bgClass}`}>
                 <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${iconClass}`} />
@@ -134,7 +137,7 @@ export function TransactionItem({ note, categoryName, amount, type, date, fileCo
                     )}
                 </span>
             </span>
-            </button>
+            </Link>
 
             {/* Amount & Menu */}
             <div className="flex items-center gap-1.5 sm:gap-2">

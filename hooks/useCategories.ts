@@ -32,16 +32,22 @@ interface UseCategoriesReturn {
     deleteCategory: (id: string) => Promise<boolean>;
 }
 
+// Kept while the app is open, so pages show category names at once and refresh them quietly
+let lastCategories: Category[] | null = null;
+
 export function useCategories(): UseCategoriesReturn {
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [categories, setCategories] = useState<Category[]>(lastCategories ?? []);
+    const [isLoading, setIsLoading] = useState(!lastCategories);
     const [error, setError] = useState<string | null>(null);
 
     const fetchCategories = useCallback(async () => {
-        setIsLoading(true);
+        if (!lastCategories) setIsLoading(true);
         try {
             const res = await fetch('/api/categories');
-            if (!res.ok) throw new Error('Failed to fetch categories');
+            if (!res.ok) {
+                lastCategories = null;
+                throw new Error('Failed to fetch categories');
+            }
 
             const data = await res.json();
             // Assign default colors/icons client-side based on type
@@ -51,6 +57,7 @@ export function useCategories(): UseCategoriesReturn {
                 color: c.color || (c.type === 'income' ? '#22c55e' : '#ef4444') // Green for Income, Red for Expense
             }));
             setCategories(enrichedCategories);
+            lastCategories = enrichedCategories;
             setError(null);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Unknown error');
