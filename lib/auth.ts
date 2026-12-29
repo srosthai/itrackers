@@ -13,7 +13,12 @@ import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { getRowsWhere, getRowById, addRow, SHEETS } from './sheets';
 import { clearRateLimit, getClientIp, isRateLimited } from './rate-limit';
+import { SITE_URL } from './site';
 import { generateId } from './utils';
+
+// Google sign-in and sign-out send people to this address. A wrong AUTH_URL in the
+// host's settings once sent them to someone else's site, so production always uses ours.
+if (process.env.VERCEL_ENV === 'production') process.env.AUTH_URL = SITE_URL;
 
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 
