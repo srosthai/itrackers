@@ -8,12 +8,13 @@ import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Avatar, Icons, LanguageToggle, ThemeToggle, type IconName } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
+import { BottomNavigation } from './BottomNavigation';
 
 const navItems: { key: string; href: string; icon: IconName }[] = [
     { key: 'nav.home', href: '/dashboard', icon: 'Home' },
     { key: 'nav.insights', href: '/transactions', icon: 'ChartBar' },
-    { key: 'nav.report', href: '/report', icon: 'Document' },
     { key: 'nav.categories', href: '/categories', icon: 'Tag' },
+    { key: 'nav.report', href: '/report', icon: 'Document' },
     { key: 'nav.profile', href: '/profile', icon: 'User' },
 ];
 
@@ -38,7 +39,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                                 key={item.href}
                                 href={item.href}
                                 aria-current={isActive ? 'page' : undefined}
-                                className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors ${isActive
+                                className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition active:scale-[0.98] ${isActive
                                     ? 'bg-brand/10 text-accent'
                                     : 'text-muted hover:bg-surface hover:text-ink'
                                     }`}
@@ -64,6 +65,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </aside>
 
             <main className="lg:pl-64 print:pl-0!">{children}</main>
+            <BottomNavigation />
         </div>
     );
 }

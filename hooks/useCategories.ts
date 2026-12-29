@@ -7,6 +7,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { forgetPageCache } from './pageCache';
 
 export interface Category {
     categoryId: string;
@@ -81,6 +82,7 @@ export function useCategories(): UseCategoriesReturn {
                 body: JSON.stringify(payload),
             });
             if (!res.ok) throw new Error('Failed to create category');
+            forgetPageCache();
             await fetchCategories();
             return true;
         } catch (err) {
@@ -100,6 +102,7 @@ export function useCategories(): UseCategoriesReturn {
                 body: JSON.stringify(payload),
             });
             if (!res.ok) throw new Error('Failed to update category');
+            forgetPageCache();
             await fetchCategories();
             return true;
         } catch (err) {
@@ -114,6 +117,7 @@ export function useCategories(): UseCategoriesReturn {
                 method: 'DELETE',
             });
             if (!res.ok) throw new Error('Failed to delete category');
+            forgetPageCache();
             await fetchCategories();
             return true;
         } catch (err) {

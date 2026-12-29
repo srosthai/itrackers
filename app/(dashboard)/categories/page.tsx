@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Icons, ConfirmModal, LoadError } from '@/components/ui';
+import { Icons, ConfirmModal, LoadError, PageTransition } from '@/components/ui';
 import { useCategories, Category } from '@/hooks';
 import { CategoryListItem, CategoryModal } from '@/components/categories';
-import { BottomNavigation, FloatingActionButton, Page } from '@/components/dashboard';
+import { FloatingActionButton, Page } from '@/components/dashboard';
 import { useLanguage } from '@/components/providers';
 
 type CategoryTab = 'expense' | 'income';
@@ -68,7 +68,7 @@ export default function CategoriesPage() {
     };
 
     return (
-        <div className="min-h-dvh">
+        <PageTransition>
             <Page
                 title={t('categories.title')}
                 actions={
@@ -181,12 +181,8 @@ export default function CategoriesPage() {
                 isLoading={isDeleting}
             />
 
-            {/* Mobile Nav */}
-            <div className="lg:hidden">
-                <FloatingActionButton onClick={handleAdd} />
-                <BottomNavigation />
-            </div>
-        </div>
+            <FloatingActionButton onClick={handleAdd} />
+        </PageTransition>
     );
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageTransition } from '@/components/ui/PageTransition';
 
 export const metadata: Metadata = {
     title: 'Sign in',
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
-    return children;
+    return <PageTransition>{children}</PageTransition>;
 }

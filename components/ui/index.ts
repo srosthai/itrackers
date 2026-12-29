@@ -13,3 +13,4 @@ export * from './FilePicker';
 export * from './LoadError';
 export * from './Popover';
 export * from './RangeCalendar';
+export * from './PageTransition';

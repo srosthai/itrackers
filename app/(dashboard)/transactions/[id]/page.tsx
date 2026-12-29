@@ -7,8 +7,8 @@ import { useCategories } from '@/hooks';
 import { useTransaction } from '@/hooks/useTransaction';
 import { AttachmentGrid } from '@/components/transactions/AttachmentGrid';
 import { TransactionModal } from '@/components/transactions';
-import { BottomNavigation, Page } from '@/components/dashboard';
-import { ConfirmModal, Icons, LoadError } from '@/components/ui';
+import { Page } from '@/components/dashboard';
+import { ConfirmModal, Icons, LoadError, PageTransition, BACK } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { formatDate, isISODate, toISODate } from '@/lib/date';
 import { formatCurrency } from '@/lib/utils';
@@ -28,7 +28,7 @@ export default function TransactionDetailsPage() {
         setIsDeleting(true);
         setDeleteError('');
         if (await remove()) {
-            router.replace('/transactions');
+            router.replace('/transactions', { transitionTypes: BACK });
             return;
         }
         setIsDeleting(false);
@@ -65,7 +65,7 @@ export default function TransactionDetailsPage() {
     ] : [];
 
     return (
-        <div className="min-h-dvh">
+        <PageTransition>
             <Page title={t('transactions.detailsTitle')} back={{ href: '/transactions', label: t('transactions.back') }}>
                 {status === 'loading' && (
                     <div className="space-y-4 animate-pulse" aria-hidden="true">
@@ -165,8 +165,6 @@ export default function TransactionDetailsPage() {
                 }}
                 onConfirm={handleDelete}
             />
-
-            <BottomNavigation />
-        </div>
+        </PageTransition>
     );
 }

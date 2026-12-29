@@ -25,18 +25,26 @@ for (const range of [
     cloudflare.addSubnet(address, Number(prefix), address.includes(':') ? 'ipv6' : 'ipv4');
 }
 
+const getPeer = (headers: Headers) => headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
+
+/** Whether the request really came through Cloudflare. If not, its cf- headers can be faked. */
+export function isFromCloudflare(headers: Headers): boolean {
+    const peer = getPeer(headers);
+    const version = isIP(peer);
+    return !!version && cloudflare.check(peer, version === 6 ? 'ipv6' : 'ipv4');
+}
+
 /**
  * Vercel sets x-forwarded-for to whoever connected to it, which is Cloudflare for
  * the public domain. cf-connecting-ip has the visitor, but anyone calling Vercel
  * directly can fake it, so it only counts when Cloudflare made the connection.
  */
 export function getClientIp(headers: Headers): string {
-    const peer = headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
-    const version = isIP(peer);
-    if (!version) return 'unknown';
+    const peer = getPeer(headers);
+    if (!isIP(peer)) return 'unknown';
 
     const visitor = headers.get('cf-connecting-ip') ?? '';
-    return isIP(visitor) && cloudflare.check(peer, version === 6 ? 'ipv6' : 'ipv4') ? visitor : peer;
+    return isIP(visitor) && isFromCloudflare(headers) ? visitor : peer;
 }
 
 // Hashed, so emails and IP addresses are not stored

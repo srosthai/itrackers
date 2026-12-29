@@ -3,10 +3,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { forgetPageCache, pageCache } from './pageCache';
 import type { ReportTransaction } from '@/lib/report';
 
 export function useReport() {
-    const [transactions, setTransactions] = useState<ReportTransaction[] | null>(null);
+    const [transactions, setTransactions] = useState<ReportTransaction[] | null>(pageCache.report);
     const [hasError, setHasError] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
@@ -18,9 +19,16 @@ export function useReport() {
                 if (!response.ok) throw new Error('Failed to fetch transactions');
                 return response.json();
             })
-            .then((result) => setTransactions(result.transactions ?? []))
+            .then((result) => {
+                pageCache.report = result.transactions ?? [];
+                setTransactions(pageCache.report);
+            })
             .catch((error) => {
-                if (error.name !== 'AbortError') setHasError(true);
+                if (error.name === 'AbortError') return;
+                // Never leave old totals on screen, e.g. after signing out in another tab
+                forgetPageCache();
+                setTransactions(null);
+                setHasError(true);
             });
 
         return () => controller.abort();

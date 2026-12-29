@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
-import { BottomNavigation, Page } from '@/components/dashboard';
+import { Page } from '@/components/dashboard';
 import { ProfileModal } from '@/components/profile/ProfileModal';
-import { Avatar, ConfirmModal, Icons, LanguageToggle, ThemeToggle, type IconName } from '@/components/ui';
+import { Avatar, ConfirmModal, Icons, LanguageToggle, ThemeToggle, type IconName, PageTransition } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 
 /** Set just before the reload, so the page can say it worked */
@@ -56,7 +56,7 @@ export default function ProfilePage() {
     const isClearing = cacheStatus === 'clearing';
 
     return (
-        <div className="min-h-dvh">
+        <PageTransition>
             <Page title={t('profile.title')}>
                 {status === 'loading' ? (
                     <div className="h-28 rounded-2xl bg-surface animate-pulse" aria-hidden="true" />
@@ -138,12 +138,11 @@ export default function ProfilePage() {
                 }}
                 onConfirm={handleLogout}
             />
-            <BottomNavigation />
-        </div>
+        </PageTransition>
     );
 }
 
-const rowClass = 'w-full flex items-center gap-3 px-4 py-3 min-h-14 text-left transition-colors focus-visible:-outline-offset-2';
+const rowClass = 'w-full flex items-center gap-3 px-4 py-3 min-h-14 text-left transition-colors active:bg-surface focus-visible:-outline-offset-2';
 
 function RowContent({ icon, label, hint, iconClass = '' }: { icon: IconName; label: string; hint: string; iconClass?: string }) {
     const Icon = Icons[icon];

@@ -103,6 +103,8 @@ html.light {
 html {
   scroll-behavior: smooth;
   background: var(--page);
+  /* Buttons and rows show their own pressed state */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Lock the page behind an open dialog */
@@ -211,7 +213,7 @@ button, a, input, select, textarea {
 /* Rows cascade in. Set --i to the row index. */
 .animate-list-in {
   animation: list-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+  animation-delay: calc(min(var(--i, 0), 6) * 25ms);
 }
 
 .animate-bar {
@@ -244,7 +246,69 @@ button, a, input, select, textarea {
   }
 }
 
+/* Moving between pages, see PageTransition. Short, so the app never feels slower. */
+@keyframes page-slide {
+  from { opacity: 0; transform: translateX(var(--page-from)); }
+}
+
+@keyframes page-leave {
+  to { opacity: 0; transform: translateX(var(--page-to, 0)); }
+}
+
+::view-transition-old(.page-fade) {
+  animation: page-leave 70ms ease-in both;
+}
+
+::view-transition-new(.page-fade) {
+  animation: fade-in 150ms ease-out 20ms both;
+}
+
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) {
+  --page-to: -24px;
+  animation: page-leave 100ms ease-in both;
+}
+
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) {
+  --page-from: 40px;
+  animation: page-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+::view-transition-old(.nav-back) {
+  --page-to: 24px;
+}
+
+::view-transition-new(.nav-back) {
+  --page-from: -40px;
+}
+
+/* The phone's menu stays still, above the moving page */
+::view-transition-group(tab-bar) {
+  animation: none;
+  z-index: 1;
+}
+
+::view-transition-old(tab-bar) {
+  display: none;
+}
+
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+
+/* Let taps through. The page itself only reacts once it ends, so keep the times above short. */
+::view-transition {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+
   *, *::before, *::after, ::backdrop {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;

@@ -9,6 +9,7 @@ import { getPasswordError } from '../lib/password.ts';
 import { clearRateLimit, getClientIp, isRateLimited } from '../lib/rate-limit.ts';
 import { buildReport, getMonthRange, getPreviousRange, toCsv } from '../lib/report.ts';
 import { createResetToken, getResetTokenUserId, verifyResetToken } from '../lib/reset-token.ts';
+import { buildLoginMessage, getDevice, getVisitorLocation, sendLoginAlert } from '../lib/telegram.ts';
 import { filterTransactions, summarizeTransactions, UNCATEGORIZED } from '../lib/transaction-filter.ts';
 import { cleanSheetAmount, parseTransactionInput } from '../lib/transaction-input.ts';
 
@@ -180,4 +181,43 @@ test('CSV opens safely in Excel', () => {
     const headers = { date: 'Date', note: 'Note', category: 'Category', income: 'Income', expense: 'Expense' };
     const csv = toCsv([{ ...row, note: '=1+1' }, { ...row, note: 'Rice, "big"', type: 'income' }], headers);
     assert.equal(csv, '\uFEFFDate,Note,Category,Income,Expense\r\n2026-03-01,\'=1+1,Food,,1.50\r\n2026-03-01,"Rice, ""big""",Food,1.50,\r\n');
+});
+
+test('login alert shows who and where, and never breaks a login', async (t) => {
+    const now = new Date('2026-12-29T01:05:00Z');
+    const abroad = getVisitorLocation(new Headers({ 'x-vercel-ip-city': 'New%20York', 'x-vercel-ip-country': 'US', 'x-vercel-ip-timezone': 'America/New_York' }));
+    const text = buildLoginMessage({ userId: 'usr_1', name: 'A\nB', email: 'a@example.com', provider: 'google', ip: '203.0.113.7', ...abroad }, now);
+    assert.match(text, /Name: A B\n/);
+    assert.match(text, /IP: 203\.0\.113\.7/);
+    assert.match(text, /From: New York, United States/);
+    assert.match(text, /Their time: 28 Dec 2026, 20:05 \(America\/New_York, GMT-5\)/);
+    assert.match(text, /Your time: 29 Dec 2026, 08:05 \(Asia\/Phnom_Penh, GMT\+7\)/);
+
+    // Behind Cloudflare, Vercel's headers describe Cloudflare; without it, cf- headers can be faked
+    const both = { 'x-vercel-ip-country': 'SG', 'x-vercel-ip-city': 'Singapore', 'cf-ipcountry': 'KH', 'cf-ipcity': 'Phnom Penh', 'cf-timezone': 'Asia/Phnom_Penh' };
+    assert.deepEqual(getVisitorLocation(new Headers({ ...both, 'x-forwarded-for': '172.64.0.1' })), { location: 'Phnom Penh, Cambodia', timeZone: 'Asia/Phnom_Penh' });
+    assert.equal(getVisitorLocation(new Headers({ ...both, 'x-forwarded-for': '203.0.113.7' })).location, 'Singapore, Singapore');
+
+    assert.equal(getDevice('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'), 'Chrome on Android');
+    assert.equal(getDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0'), 'Edge on Windows');
+    assert.equal(getDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'), 'Safari on iPhone');
+    assert.equal(getDevice(null), 'Unknown');
+
+    const unknown = buildLoginMessage({ ...getVisitorLocation(new Headers({ 'x-vercel-ip-city': '%', 'x-vercel-ip-country': '??' })), timeZone: 'Nowhere' }, now);
+    assert.match(unknown, /From: %, \?\?/);
+    assert.doesNotMatch(unknown, /Their time/);
+
+    const request = t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); });
+    const log = t.mock.method(console, 'error', () => {});
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    await sendLoginAlert({});
+    assert.equal(request.mock.callCount(), 0, 'off until configured');
+
+    process.env.TELEGRAM_BOT_TOKEN = 'test-token';
+    process.env.TELEGRAM_CHAT_ID = '1';
+    await sendLoginAlert({});
+    assert.equal(request.mock.callCount(), 1);
+    assert.ok(!JSON.stringify(log.mock.calls[0].arguments).includes('test-token'));
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    delete process.env.TELEGRAM_CHAT_ID;
 });

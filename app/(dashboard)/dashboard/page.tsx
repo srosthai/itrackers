@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useDashboard } from '@/hooks';
 import {
-    BottomNavigation,
     CashflowChart,
     CategoryDonut,
     FloatingActionButton,
@@ -13,7 +12,7 @@ import {
     RecentTransactions,
     StatCard,
 } from '@/components/dashboard';
-import { Icons, LoadError } from '@/components/ui';
+import { Icons, LoadError, PageTransition } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { addMonths, formatDate, toISODate } from '@/lib/date';
 import { UNCATEGORIZED } from '@/lib/transaction-filter';
@@ -56,7 +55,7 @@ export default function DashboardPage() {
     const monthButton = 'w-10 h-10 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors disabled:opacity-30 disabled:pointer-events-none';
 
     return (
-        <div className="min-h-dvh">
+        <PageTransition>
             <Page
                 title={t('dashboard.title')}
                 mobileHeader={<MobileHeader />}
@@ -161,8 +160,7 @@ export default function DashboardPage() {
             </Page>
 
             <FloatingActionButton />
-            <BottomNavigation />
-        </div>
+        </PageTransition>
     );
 }
 

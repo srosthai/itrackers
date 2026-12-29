@@ -5,10 +5,10 @@ import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import { useCategories } from '@/hooks';
 import { useReport } from '@/hooks/useReport';
-import { BottomNavigation, Page } from '@/components/dashboard';
+import { Page } from '@/components/dashboard';
 import { ReportPeriod, type ReportMode } from '@/components/report/ReportPeriod';
 import { ReportView } from '@/components/report/ReportView';
-import { Icons, LoadError } from '@/components/ui';
+import { Icons, LoadError, PageTransition } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { formatDate, toISODate } from '@/lib/date';
 import { buildReport, getMonthRange, getPreviousRange, toCsv, type DateRange } from '@/lib/report';
@@ -82,7 +82,7 @@ export default function ReportPage() {
     const exportButton = 'flex-1 sm:flex-none h-11 px-5 flex items-center justify-center gap-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
     return (
-        <div className="min-h-dvh print:min-h-0">
+        <PageTransition>
             <Page
                 title={t('report.title')}
                 actions={
@@ -137,8 +137,6 @@ export default function ReportPage() {
                     </div>
                 )}
             </Page>
-
-            <BottomNavigation />
-        </div>
+        </PageTransition>
     );
 }

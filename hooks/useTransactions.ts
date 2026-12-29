@@ -7,6 +7,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { forgetPageCache } from './pageCache';
 import type { Attachment } from '@/lib/attachments';
 
 export interface Transaction {
@@ -63,6 +64,7 @@ let latestRequest = 0;
 export function forgetTransactionList() {
     lastTransactions = null;
     latestRequest++;
+    forgetPageCache();
 }
 
 /** A transaction from the last loaded list, to show while its page loads. */
@@ -127,6 +129,7 @@ export function useTransactions(): UseTransactionsReturn {
                 body: JSON.stringify(data),
             });
             if (!res.ok) throw new Error('Failed to create transaction');
+            forgetPageCache();
             await fetchTransactions(); // Refresh list
             return true;
         } catch (err) {
@@ -143,6 +146,7 @@ export function useTransactions(): UseTransactionsReturn {
                 body: JSON.stringify(data),
             });
             if (!res.ok) throw new Error('Failed to update transaction');
+            forgetPageCache();
             await fetchTransactions();
             return true;
         } catch (err) {
@@ -159,6 +163,7 @@ export function useTransactions(): UseTransactionsReturn {
             if (!res.ok) {
                 throw new Error('Failed to delete transaction');
             }
+            forgetPageCache();
             await fetchTransactions();
             return true;
         } catch (err) {

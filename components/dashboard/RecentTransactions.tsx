@@ -3,7 +3,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Icons } from '@/components/ui';
+import { FORWARD, Icons } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import type { RecentTransaction } from '@/hooks/useDashboard';
 import { formatDate } from '@/lib/date';
@@ -35,7 +35,7 @@ export function RecentTransactions({ transactions }: { transactions: RecentTrans
                         const category = tx.categoryName || t('common.uncategorized');
                         return (
                             <li key={tx.transactionId}>
-                                <Link href={`/transactions/${tx.transactionId}`} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-surface transition-colors">
+                                <Link href={`/transactions/${tx.transactionId}`} transitionTypes={FORWARD} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-surface active:bg-surface transition-colors">
                                 <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isIncome ? 'bg-brand/15 text-accent' : 'bg-danger/10 text-danger'}`}>
                                     <Icon className="w-4 h-4" />
                                 </span>

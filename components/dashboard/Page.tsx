@@ -1,7 +1,7 @@
 // The frame every signed-in page shares: one width, title on the left, buttons on the right, filters below
 
 import Link from 'next/link';
-import { Icons } from '@/components/ui';
+import { BACK, Icons } from '@/components/ui';
 
 interface PageProps {
     title: string;
@@ -23,7 +23,7 @@ export function Page({ title, actions, toolbar, mobileHeader, back, children }: 
                     <div className="flex flex-wrap items-center justify-between gap-3 min-h-11">
                         <div className="flex items-center gap-1 min-w-0">
                             {back && (
-                                <Link href={back.href} aria-label={back.label} className="-ml-2.5 p-2.5 rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors">
+                                <Link href={back.href} transitionTypes={BACK} aria-label={back.label} className="-ml-2.5 p-2.5 rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors">
                                     <Icons.ChevronLeft className="w-5 h-5" />
                                 </Link>
                             )}

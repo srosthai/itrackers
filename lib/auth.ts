@@ -10,10 +10,13 @@
 import NextAuth, { CredentialsSignin } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
+import { headers } from 'next/headers';
+import { after } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getRowsWhere, getRowById, addRow, SHEETS } from './sheets';
 import { clearRateLimit, getClientIp, isRateLimited } from './rate-limit';
 import { SITE_URL } from './site';
+import { getDevice, getVisitorLocation, sendLoginAlert } from './telegram';
 import { generateId } from './utils';
 
 // Google sign-in and sign-out send people to this address. A wrong AUTH_URL in the
@@ -169,6 +172,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 session.user.id = token.userId as string;
             }
             return session;
+        },
+    },
+
+    events: {
+        // Only runs after a successful login, and is sent after the response so nobody waits for it
+        async signIn({ user, account }) {
+            const requestHeaders = await headers();
+            after(() => sendLoginAlert({
+                userId: user.id,
+                name: user.name,
+                email: user.email,
+                provider: account?.provider,
+                device: getDevice(requestHeaders.get('user-agent')),
+                ip: getClientIp(requestHeaders),
+                ...getVisitorLocation(requestHeaders),
+            }));
         },
     },
 

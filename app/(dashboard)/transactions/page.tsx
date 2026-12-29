@@ -4,8 +4,8 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTransactions, useCategories, Transaction } from '@/hooks';
 import { TransactionFilterBar, TransactionItem, TransactionModal, TransactionsSkeleton, TransactionSummary } from '@/components/transactions';
-import { Icons, ConfirmModal, LoadError } from '@/components/ui';
-import { BottomNavigation, FloatingActionButton, Page } from '@/components/dashboard';
+import { Icons, ConfirmModal, LoadError, PageTransition } from '@/components/ui';
+import { FloatingActionButton, Page } from '@/components/dashboard';
 import { useLanguage } from '@/components/providers';
 import { addDays, daysInMonth, formatDate, isISODate, toISODate } from '@/lib/date';
 import { filterTransactions } from '@/lib/transaction-filter';
@@ -103,7 +103,7 @@ function TransactionsContent() {
     };
 
     return (
-        <div className="min-h-dvh">
+        <PageTransition>
             <Page
                 title={t('transactions.title')}
                 actions={
@@ -213,11 +213,8 @@ function TransactionsContent() {
                 }}
             />
 
-            <div className="lg:hidden">
-                <FloatingActionButton />
-                <BottomNavigation />
-            </div>
-        </div>
+            <FloatingActionButton />
+        </PageTransition>
     );
 }
 
