@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Kantumruy_Pro } from "next/font/google";
 import { AuthProvider, ThemeProvider, LanguageProvider } from "@/components/providers";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -11,68 +12,48 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
+
+// Geist has no Khmer letters. Downloaded only when Khmer text is on the page.
+const khmer = Kantumruy_Pro({
+  variable: "--font-khmer",
+  subsets: ["khmer"],
+  preload: false,
+});
+
+const title = "I-Tracker | Free Expense Tracker & Budget App";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
   themeColor: "#0a0f0a",
 };
 
 export const metadata: Metadata = {
-  title: {
-    default: "I-Tracker | Smart Personal Finance Tracker",
-    template: "%s | I-Tracker",
-  },
-  description: "I-Tracker helps you manage income, expenses, and savings effortlessly. Track your money, visualize spending patterns, and build your financial future with beautiful dashboards.",
-  keywords: [
-    "finance tracker",
-    "budget app",
-    "expense tracker",
-    "income tracker",
-    "money management",
-    "personal finance",
-    "spending tracker",
-    "financial planning",
-    "I-Tracker",
-  ],
-  authors: [{ name: "I-Tracker" }],
-  creator: "I-Tracker",
-  publisher: "I-Tracker",
-  applicationName: "I-Tracker",
-  metadataBase: new URL("https://itrackers.vercel.app"),
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  manifest: "/manifest.json",
   openGraph: {
-    title: "I-Tracker | Smart Personal Finance Tracker",
-    description: "Track your money, visualize spending patterns, and build your financial future. Free personal finance management made simple.",
+    title,
+    description: SITE_DESCRIPTION,
     type: "website",
-    siteName: "I-Tracker",
+    siteName: SITE_NAME,
     locale: "en_US",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "I-Tracker | Smart Personal Finance Tracker",
-    description: "Track your money, visualize spending patterns, and build your financial future.",
-  },
-  icons: {
-    icon: "/icon.svg",
-    apple: "/apple-icon.svg",
-  },
-  manifest: "/manifest.json",
+  twitter: { card: "summary_large_image", title, description: SITE_DESCRIPTION },
   robots: {
     index: true,
     follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
+    googleBot: { "max-video-preview": -1, "max-image-preview": "large", "max-snippet": -1 },
   },
 };
+
+// Runs before the first paint, so a saved light theme never flashes dark
+const themeScript = `try{if(localStorage.getItem('theme')==='light')document.documentElement.className='light'}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -81,8 +62,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning data-scroll-behavior="smooth">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${khmer.variable} antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider>

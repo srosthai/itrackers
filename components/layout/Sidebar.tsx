@@ -78,7 +78,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     {/* Logo */}
                     <div className="flex items-center gap-3 px-6 h-16 border-b border-border">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center shadow-lg">
-                            <Icons.BankNotes className="w-6 h-6 text-white" />
+                            <Icons.BankNotes className="w-6 h-6 text-ink" />
                         </div>
                         <div>
                             <h1 className="text-lg font-bold text-foreground">Budget</h1>
@@ -195,7 +195,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                                         className="w-10 h-10 rounded-full object-cover"
                                     />
                                 ) : (
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white font-medium">
+                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-on-brand font-medium">
                                         {getInitials(session?.user?.name)}
                                     </div>
                                 )}
@@ -209,7 +209,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                                 </div>
                                 <button
                                     onClick={handleLogout}
-                                    className="p-2 rounded-lg hover:bg-red-500/10 transition-colors text-foreground-muted hover:text-red-500"
+                                    className="p-2 rounded-lg hover:bg-danger/10 transition-colors text-foreground-muted hover:text-danger"
                                     aria-label="Logout"
                                     title="Sign out"
                                 >

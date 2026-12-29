@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLoginForm } from '@/hooks';
@@ -29,7 +30,7 @@ export default function LoginPage() {
     } = useLoginForm();
 
     return (
-        <div className="min-h-screen bg-[#0a0f0a] flex flex-col">
+        <div className="min-h-screen bg-page flex flex-col">
             {/* Header */}
             <Header />
 
@@ -73,9 +74,9 @@ export default function LoginPage() {
                 />
 
                 {/* Sign Up Link */}
-                <p className="text-center text-gray-400 mt-8">
+                <p className="text-center text-muted mt-8">
                     Don&apos;t have an account?{' '}
-                    <Link href="/register" className="text-[#22c55e] hover:text-[#16a34a] font-medium transition-colors">
+                    <Link href="/register" className="text-accent hover:text-accent font-medium transition-colors">
                         Sign Up
                     </Link>
                 </p>
@@ -97,14 +98,14 @@ function Header() {
         <header className="flex items-center h-14 px-4">
             <Link
                 href="/"
-                className="p-2 -ml-2 text-gray-400 hover:text-white transition-colors"
+                className="p-2 -ml-2 text-muted hover:text-ink transition-colors"
                 aria-label="Go back"
             >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
             </Link>
-            <h1 className="flex-1 text-center text-white font-medium pr-8">Login</h1>
+            <h1 className="flex-1 text-center text-ink font-medium pr-8">Login</h1>
         </header>
     );
 }
@@ -120,8 +121,8 @@ function WelcomeSection() {
                 className="h-12 w-auto mb-6"
                 priority
             />
-            <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
-            <p className="text-gray-400 text-center text-sm leading-relaxed">
+            <h2 className="text-2xl font-bold text-ink mb-2">Welcome Back</h2>
+            <p className="text-muted text-center text-sm leading-relaxed">
                 Sign in to continue tracking your finances
             </p>
         </div>
@@ -130,7 +131,7 @@ function WelcomeSection() {
 
 function ErrorAlert({ message }: { message: string }) {
     return (
-        <div className="mb-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
+        <div role="alert" className="mb-4 p-4 bg-danger/10 border border-danger/20 rounded-xl text-danger text-sm">
             {message}
         </div>
     );
@@ -143,23 +144,26 @@ interface EmailInputProps {
 }
 
 function EmailInput({ value, onChange, disabled }: EmailInputProps) {
+    const id = useId();
     return (
         <div>
-            <label className="block text-sm font-medium text-white mb-2">
+            <label htmlFor={id} className="block text-sm font-medium text-ink mb-2">
                 Email Address
             </label>
             <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                     </svg>
                 </span>
                 <input
+                    id={id}
+                    autoComplete="email"
                     type="email"
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full h-14 pl-12 pr-4 bg-[#1a1f1a] text-white placeholder:text-gray-500 rounded-xl border border-[#2a2f2a] focus:border-[#22c55e] focus:ring-1 focus:ring-[#22c55e] focus:outline-none transition-all"
+                    className="w-full h-14 pl-12 pr-4 bg-surface text-ink placeholder:text-subtle rounded-xl border border-line-strong focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none transition-all"
                     required
                     disabled={disabled}
                 />
@@ -177,37 +181,40 @@ interface PasswordInputProps {
 }
 
 function PasswordInput({ value, onChange, showPassword, onToggleVisibility, disabled }: PasswordInputProps) {
+    const id = useId();
     return (
         <div>
-            <label className="block text-sm font-medium text-white mb-2">
+            <label htmlFor={id} className="block text-sm font-medium text-ink mb-2">
                 Password
             </label>
             <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                     </svg>
                 </span>
                 <input
+                    id={id}
+                    autoComplete="current-password"
                     type={showPassword ? 'text' : 'password'}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full h-14 pl-12 pr-12 bg-[#1a1f1a] text-white placeholder:text-gray-500 rounded-xl border border-[#2a2f2a] focus:border-[#22c55e] focus:ring-1 focus:ring-[#22c55e] focus:outline-none transition-all"
+                    className="w-full h-14 pl-12 pr-12 bg-surface text-ink placeholder:text-subtle rounded-xl border border-line-strong focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none transition-all"
                     required
                     disabled={disabled}
                 />
                 <button
                     type="button"
                     onClick={onToggleVisibility}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-subtle hover:text-soft transition-colors"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                     {showPassword ? <Icons.EyeOff className="w-5 h-5" /> : <Icons.Eye className="w-5 h-5" />}
                 </button>
             </div>
             <div className="flex justify-end mt-2">
-                <Link href="/forgot-password" className="text-sm text-[#22c55e] hover:text-[#16a34a] transition-colors">
+                <Link href="/forgot-password" className="text-sm text-accent hover:text-accent transition-colors">
                     Forgot Password?
                 </Link>
             </div>
@@ -226,7 +233,7 @@ function SubmitButton({ loading, disabled, children }: SubmitButtonProps) {
         <button
             type="submit"
             disabled={disabled}
-            className="w-full h-14 mt-4 bg-[#22c55e] hover:bg-[#16a34a] disabled:bg-[#22c55e]/50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-[#22c55e]/20 hover:shadow-[#22c55e]/30 active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full h-14 mt-4 bg-brand hover:bg-brand-hover disabled:bg-brand/50 disabled:cursor-not-allowed text-on-brand font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-brand/20 hover:shadow-brand/30 active:scale-[0.98] flex items-center justify-center gap-2"
         >
             {loading && <LoadingSpinner />}
             {children}
@@ -246,9 +253,9 @@ function LoadingSpinner() {
 function Divider() {
     return (
         <div className="flex items-center gap-4 my-8">
-            <div className="flex-1 h-px bg-[#2a2f2a]" />
-            <span className="text-gray-500 text-sm">Or continue with</span>
-            <div className="flex-1 h-px bg-[#2a2f2a]" />
+            <div className="flex-1 h-px bg-line-strong" />
+            <span className="text-subtle text-sm">Or continue with</span>
+            <div className="flex-1 h-px bg-line-strong" />
         </div>
     );
 }
@@ -265,7 +272,7 @@ function GoogleButton({ onClick, loading, disabled }: GoogleButtonProps) {
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="w-full h-14 bg-[#1a1f1a] hover:bg-[#252a25] disabled:bg-[#1a1f1a]/50 disabled:cursor-not-allowed text-white font-medium rounded-xl border border-[#2a2f2a] transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98]"
+            className="w-full h-14 bg-surface hover:bg-surface-hover disabled:bg-surface/50 disabled:cursor-not-allowed text-ink font-medium rounded-xl border border-line-strong transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98]"
         >
             {loading ? (
                 <>

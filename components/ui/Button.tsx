@@ -46,7 +46,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     // Variant styles
     const variants = {
       primary: `
-        bg-primary-500 text-white
+        bg-primary-500 text-on-brand
         hover:bg-primary-600 active:bg-primary-700
         focus-visible:ring-primary-500
         shadow-sm hover:shadow-md
@@ -69,9 +69,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         focus-visible:ring-primary-500
       `,
       danger: `
-        bg-expense text-white
-        hover:bg-red-600 active:bg-red-700
-        focus-visible:ring-red-500
+        bg-expense text-ink
+        hover:bg-danger/90 active:bg-danger/90
+        focus-visible:ring-danger
         shadow-sm hover:shadow-md
       `,
     };

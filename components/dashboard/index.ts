@@ -2,9 +2,9 @@
 // DASHBOARD COMPONENTS - BARREL EXPORT
 // =====================================================
 
-export { BalanceCard } from './BalanceCard';
-export { StatsRow } from './StatsRow';
-export { SpendingChart } from './SpendingChart';
+export { StatCard } from './StatCard';
+export { CashflowChart } from './CashflowChart';
+export { CategoryDonut } from './CategoryDonut';
 export { RecentTransactions } from './RecentTransactions';
 export { MobileHeader } from './MobileHeader';
 export { BottomNavigation } from './BottomNavigation';

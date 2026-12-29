@@ -45,29 +45,29 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
 
     return (
         <div className={`relative ${className}`} ref={dropdownRef}>
-            {label && <label className={`block text-sm font-medium mb-1 ${disabled ? 'text-gray-600' : 'text-gray-400'}`}>{label}</label>}
+            {label && <label className={`block text-sm font-medium mb-1 ${disabled ? 'text-subtle' : 'text-muted'}`}>{label}</label>}
 
             <button
                 type="button"
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
-                className={`w-full h-11 sm:h-12 px-4 bg-[#1a2a1a] border rounded-xl flex items-center justify-between transition-colors ${
+                className={`w-full h-11 sm:h-12 px-4 bg-surface border rounded-xl flex items-center justify-between transition-colors ${
                     disabled
-                        ? 'border-[#1a2f1a] opacity-50 cursor-not-allowed'
+                        ? 'border-line opacity-50 cursor-not-allowed'
                         : isOpen
-                            ? 'border-[#22c55e]'
-                            : 'border-[#2a3f2a]'
+                            ? 'border-brand'
+                            : 'border-line-strong'
                 }`}
             >
-                <span className={selectedOption ? 'text-white' : 'text-gray-500'}>
+                <span className={selectedOption ? 'text-ink' : 'text-subtle'}>
                     {selectedOption ? selectedOption.label : placeholder}
                 </span>
-                <Icons.ChevronDown className={`w-5 h-5 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <Icons.ChevronDown className={`w-5 h-5 text-subtle transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Dropdown Menu */}
             {isOpen && !disabled && (
-                <div className="absolute top-full left-0 right-0 mt-2 z-50 max-h-48 sm:max-h-60 overflow-y-auto overscroll-contain bg-[#1a2a1a] border border-[#2a3f2a] rounded-xl shadow-xl scrollbar-thin scrollbar-thumb-gray-700">
+                <div className="absolute top-full left-0 right-0 mt-2 z-50 max-h-48 sm:max-h-60 overflow-y-auto overscroll-contain bg-surface border border-line-strong rounded-xl shadow-xl">
                     {options.length > 0 ? options.map((opt) => {
                         const Icon = opt.icon ? Icons[opt.icon] : null;
                         return (
@@ -78,7 +78,7 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
                                     onChange(opt.value);
                                     setIsOpen(false);
                                 }}
-                                className={`w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-left hover:bg-[#22c55e]/10 transition-colors ${value === opt.value ? 'text-[#22c55e] bg-[#22c55e]/5' : 'text-gray-300'
+                                className={`w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-left hover:bg-brand/10 transition-colors ${value === opt.value ? 'text-accent bg-brand/5' : 'text-soft'
                                     }`}
                             >
                                 <div className="flex items-center gap-3">
@@ -92,7 +92,7 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
                             </button>
                         );
                     }) : (
-                        <div className="p-4 text-center text-sm text-gray-500">No options found</div>
+                        <div className="p-4 text-center text-sm text-subtle">—</div>
                     )}
                 </div>
             )}

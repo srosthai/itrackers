@@ -7,6 +7,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import type { Attachment } from '@/lib/attachments';
 
 export interface Transaction {
     transactionId: string;
@@ -18,7 +19,7 @@ export interface Transaction {
     categoryId?: string;
     note?: string;
     tags?: string;
-    receiptUrl?: string;
+    attachments?: Attachment[];
     createdAt?: string;
 }
 
@@ -27,7 +28,7 @@ interface TransactionsStats {
     totalExpense: number;
 }
 
-interface Filters {
+export interface TransactionFilters {
     type?: string;
     categoryId?: string;
     startDate?: string;
@@ -44,16 +45,16 @@ interface UseTransactionsReturn {
     // State
     isLoading: boolean;
     error: string | null;
-    filters: Filters;
+    filters: TransactionFilters;
 
     // Actions
-    setFilters: (filters: Filters | ((prev: Filters) => Filters)) => void;
+    setFilters: (filters: TransactionFilters | ((prev: TransactionFilters) => TransactionFilters)) => void;
     refresh: () => Promise<void>;
     addTransaction: (data: Partial<Transaction>) => Promise<boolean>;
     updateTransaction: (id: string, data: Partial<Transaction>) => Promise<boolean>;
     deleteTransaction: (id: string) => Promise<boolean>;
 
-    // Grouped Data Accessor (by date)
+    // Transactions keyed by day (YYYY-MM-DD), newest first
     groupedTransactions: Record<string, Transaction[]>;
 }
 
@@ -63,7 +64,7 @@ export function useTransactions(): UseTransactionsReturn {
     const [error, setError] = useState<string | null>(null);
 
     // Filters
-    const [filters, setFilters] = useState<Filters>({});
+    const [filters, setFilters] = useState<TransactionFilters>({});
 
     const fetchTransactions = useCallback(async () => {
         setIsLoading(true);
@@ -80,6 +81,7 @@ export function useTransactions(): UseTransactionsReturn {
 
             const data = await res.json();
             setTransactions(data.transactions || []);
+            setError(null);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Unknown error');
         } finally {
@@ -129,7 +131,6 @@ export function useTransactions(): UseTransactionsReturn {
                 method: 'DELETE',
             });
             if (!res.ok) {
-                console.warn('Delete API might be missing', res.status);
                 throw new Error('Failed to delete transaction');
             }
             await fetchTransactions();
@@ -150,7 +151,6 @@ export function useTransactions(): UseTransactionsReturn {
         { totalIncome: 0, totalExpense: 0 }
     );
 
-    // Group by Date (Today, Yesterday, Date)
     const groupedTransactions = transactions
         .filter(t => {
             if (!filters.search) return true;
@@ -158,16 +158,7 @@ export function useTransactions(): UseTransactionsReturn {
             return t.note?.toLowerCase().includes(search) || t.amount.toString().includes(search);
         })
         .reduce((groups, t) => {
-            const date = new Date(t.date);
-            const today = new Date();
-            const yesterday = new Date();
-            yesterday.setDate(yesterday.getDate() - 1);
-
-            let key = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
-            if (date.toDateString() === today.toDateString()) key = 'Today';
-            else if (date.toDateString() === yesterday.toDateString()) key = 'Yesterday';
-
+            const key = t.date.slice(0, 10);
             if (!groups[key]) groups[key] = [];
             groups[key].push(t);
             return groups;

@@ -7,9 +7,20 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+
+// Auth.js sends failed sign-ins back to /login?error=<code>
+const SIGN_IN_ERRORS: Record<string, string> = {
+    Unavailable: 'We could not load your account. Please try again in a moment.',
+    AccessDenied: 'Google sign-in was cancelled or not allowed.',
+    Configuration: 'Sign-in is not set up correctly. Please contact support.',
+};
+
+function getSignInError(code: string): string {
+    return SIGN_IN_ERRORS[code] ?? 'Google sign-in failed. Please try again.';
+}
 
 interface UseLoginFormReturn {
     // Form state
@@ -47,6 +58,12 @@ export function useLoginForm(): UseLoginFormReturn {
 
     const isLoading = isEmailLoading || isGoogleLoading;
 
+    useEffect(() => {
+        const code = new URLSearchParams(window.location.search).get('error');
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the query string is only known in the browser
+        if (code) setError(getSignInError(code));
+    }, []);
+
     const togglePasswordVisibility = useCallback(() => {
         setShowPassword((prev) => !prev);
     }, []);
@@ -68,7 +85,9 @@ export function useLoginForm(): UseLoginFormReturn {
             });
 
             if (result?.error) {
-                setError(result.error);
+                setError(result.error === 'CredentialsSignin'
+                    ? 'Email or password is incorrect. If you signed up with Google, use Continue with Google.'
+                    : 'We could not sign you in. Please try again in a moment.');
                 setIsEmailLoading(false);
             } else {
                 router.push('/dashboard');

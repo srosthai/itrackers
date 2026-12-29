@@ -30,12 +30,9 @@ export function BottomNavigation() {
     const { t } = useLanguage();
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-            {/* Gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f0a] via-[#0a0f0a]/95 to-transparent -top-6 pointer-events-none" />
-
+        <nav className="fixed bottom-0 left-0 right-0 z-30 lg:hidden">
             {/* Navigation bar */}
-            <div className="relative bg-[#0f1610] border-t border-[#1a2f1a] px-2 sm:px-4 safe-area-bottom">
+            <div className="relative bg-card border-t border-line px-2 sm:px-4 safe-area-bottom">
                 <div className="flex items-center justify-around py-1.5 sm:py-2">
                     {navItems.map((item) => {
                         const Icon = Icons[item.icon];
@@ -45,13 +42,14 @@ export function BottomNavigation() {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                aria-current={isActive ? 'page' : undefined}
                                 className={`flex flex-col items-center gap-0.5 py-2 px-3 sm:px-4 rounded-xl transition-colors min-w-[56px] sm:min-w-[64px] touch-manipulation ${isActive
-                                    ? 'text-[#22c55e]'
-                                    : 'text-gray-500 active:text-gray-300'
+                                    ? 'text-accent'
+                                    : 'text-subtle active:text-soft'
                                     }`}
                             >
                                 <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-                                <span className="text-[10px] sm:text-[11px] font-medium truncate max-w-[56px] text-center">{t(item.labelKey)}</span>
+                                <span className="text-[11px] font-medium truncate max-w-[72px] text-center">{t(item.labelKey)}</span>
                             </Link>
                         );
                     })}

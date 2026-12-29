@@ -34,12 +34,13 @@ interface SheetUser {
 export async function POST(request: NextRequest) {
     try {
         const body: RegisterRequest = await request.json();
-        const { name, email, password } = body;
+        const { name, password } = body;
+        const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : '';
 
         // Validation
-        if (!name || !email || !password) {
+        if (typeof name !== 'string' || !name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || !password) {
             return NextResponse.json(
-                { error: 'Name, email, and password are required' },
+                { error: 'A name, valid email and password are required' },
                 { status: 400 }
             );
         }
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
         // Create new user
         const newUser: SheetUser = {
             userId: generateId('usr'),
-            email: email.toLowerCase().trim(),
+            email,
             name: name.trim(),
             imageUrl: '',
             authProvider: 'credentials',

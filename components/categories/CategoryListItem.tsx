@@ -15,11 +15,13 @@ import { useLanguage } from '@/components/providers';
 
 interface CategoryListItemProps {
     category: Category;
+    /** Position in the list, for the cascade animation */
+    index?: number;
     onEdit?: (category: Category) => void;
     onDelete?: (category: Category) => void;
 }
 
-export function CategoryListItem({ category, onEdit, onDelete }: CategoryListItemProps) {
+export function CategoryListItem({ category, index = 0, onEdit, onDelete }: CategoryListItemProps) {
     const { t } = useLanguage();
     const [isExpanded, setIsExpanded] = useState(false);
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
 
     // Color based on type
     const accentColor = category.type === 'income' ? '#22c55e' : '#ef4444';
-    const accentBg = category.type === 'income' ? 'bg-[#22c55e]/15' : 'bg-[#ef4444]/15';
+    const accentBg = category.type === 'income' ? 'bg-brand/15' : 'bg-danger/15';
 
     // Format currency
     const formatAmount = (amount: number) => {
@@ -93,8 +95,7 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
         }
     }, []);
 
-    // Action Menu Component
-    const ActionMenu = ({ cat, isSubcategory = false }: { cat: Category; isSubcategory?: boolean }) => {
+    const renderMenu = (cat: Category, isSubcategory = false) => {
         const menuId = cat.categoryId;
         const isOpen = openMenuId === menuId;
 
@@ -104,7 +105,7 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
             <div className="relative" ref={setMenuRef(menuId)}>
                 <button
                     onClick={(e) => toggleMenu(e, menuId)}
-                    className={`${isSubcategory ? 'p-1.5' : 'p-1.5 sm:p-2'} text-gray-500 hover:text-white active:text-white hover:bg-white/10 active:bg-white/10 rounded-lg transition-colors touch-manipulation`}
+                    className={`${isSubcategory ? 'p-1.5' : 'p-1.5 sm:p-2'} text-subtle hover:text-ink active:text-ink hover:bg-ink/10 active:bg-ink/10 rounded-lg transition-colors touch-manipulation`}
                     aria-label={t('common.edit')}
                     aria-expanded={isOpen}
                     aria-haspopup="true"
@@ -114,13 +115,13 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
 
                 {isOpen && (
                     <div
-                        className={`absolute right-0 top-full mt-1 z-50 ${isSubcategory ? 'min-w-[120px]' : 'min-w-[140px]'} bg-[#1a2a1a] border border-[#2a3f2a] rounded-xl shadow-2xl overflow-hidden`}
+                        className={`absolute right-0 top-full mt-1 z-50 ${isSubcategory ? 'min-w-[120px]' : 'min-w-[140px]'} bg-surface border border-line-strong rounded-xl shadow-2xl overflow-hidden`}
                         role="menu"
                     >
                         {onEdit && (
                             <button
                                 onClick={(e) => handleEdit(e, cat)}
-                                className={`w-full flex items-center gap-3 ${isSubcategory ? 'px-3 py-2.5 text-xs' : 'px-4 py-3 text-sm'} text-gray-300 hover:bg-[#2a3f2a] hover:text-white transition-colors`}
+                                className={`w-full flex items-center gap-3 ${isSubcategory ? 'px-3 py-2.5 text-xs' : 'px-4 py-3 text-sm'} text-soft hover:bg-line-strong hover:text-ink transition-colors`}
                                 role="menuitem"
                             >
                                 <Icons.Pencil className={isSubcategory ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -130,7 +131,7 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
                         {onDelete && (
                             <button
                                 onClick={(e) => handleDelete(e, cat)}
-                                className={`w-full flex items-center gap-3 ${isSubcategory ? 'px-3 py-2.5 text-xs' : 'px-4 py-3 text-sm'} text-red-400 hover:bg-red-500/10 transition-colors`}
+                                className={`w-full flex items-center gap-3 ${isSubcategory ? 'px-3 py-2.5 text-xs' : 'px-4 py-3 text-sm'} text-danger hover:bg-danger/10 transition-colors`}
                                 role="menuitem"
                             >
                                 <Icons.Trash className={isSubcategory ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -144,11 +145,11 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
     };
 
     return (
-        <div className="rounded-xl overflow-visible">
+        <div className={`rounded-xl animate-list-in relative ${openMenuId ? 'z-10' : ''}`} style={{ '--i': index } as React.CSSProperties}>
             {/* Parent Category */}
             <div
-                className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-[#1a2a1a] border border-[#2a3f2a] rounded-xl transition-all touch-manipulation ${
-                    hasSubcategories ? 'cursor-pointer hover:bg-[#1f2f1f] active:bg-[#1f2f1f]' : ''
+                className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-surface border border-line-strong rounded-xl transition-all touch-manipulation ${
+                    hasSubcategories ? 'cursor-pointer hover:bg-surface-hover active:bg-surface-hover' : ''
                 } ${isExpanded && hasSubcategories ? 'rounded-b-none border-b-0' : ''}`}
                 onClick={() => hasSubcategories && setIsExpanded(!isExpanded)}
             >
@@ -162,8 +163,8 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
 
                 {/* Name & Info */}
                 <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-white truncate">{category.name}</p>
-                    <div className="flex items-center gap-2 text-[10px] sm:text-xs text-gray-500">
+                    <p className="text-xs sm:text-sm font-semibold text-ink truncate">{category.name}</p>
+                    <div className="flex items-center gap-2 text-[10px] sm:text-xs text-subtle">
                         {hasSubcategories && (
                             <span>
                                 {subcategoryCount} {subcategoryCount === 1 ? 'subcategory' : 'subcategories'}
@@ -174,17 +175,17 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
 
                 {/* Amount */}
                 <div className="text-right mr-0.5 sm:mr-1">
-                    <p className={`text-xs sm:text-sm font-semibold ${category.type === 'income' ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+                    <p className={`text-xs sm:text-sm font-semibold ${category.type === 'income' ? 'text-accent' : 'text-danger'}`}>
                         {formatAmount(getTotalAmount())}
                     </p>
                 </div>
 
                 {/* Actions */}
                 <div className="flex items-center gap-0.5 sm:gap-1">
-                    <ActionMenu cat={category} />
+                    {renderMenu(category)}
 
                     {hasSubcategories && (
-                        <div className="p-1.5 sm:p-2 text-gray-500">
+                        <div className="p-1.5 sm:p-2 text-subtle">
                             <Icons.ChevronDown
                                 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${
                                     isExpanded ? 'rotate-180' : ''
@@ -197,37 +198,37 @@ export function CategoryListItem({ category, onEdit, onDelete }: CategoryListIte
 
             {/* Subcategories */}
             {isExpanded && hasSubcategories && (
-                <div className="bg-[#0f1610] border border-t-0 border-[#2a3f2a] rounded-b-xl overflow-visible">
-                    {category.subcategories!.map((sub, index) => (
+                <div className="bg-card border border-t-0 border-line-strong rounded-b-xl animate-fade-in">
+                    {category.subcategories!.map((sub, subIndex) => (
                         <div
                             key={sub.categoryId}
-                            className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3 py-2 sm:py-2.5 hover:bg-[#1a2a1a]/50 active:bg-[#1a2a1a]/50 transition-colors touch-manipulation ${
-                                index !== category.subcategories!.length - 1 ? 'border-b border-[#2a3f2a]/50' : ''
+                            className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3 py-2 sm:py-2.5 hover:bg-surface/50 active:bg-surface/50 transition-colors touch-manipulation ${
+                                subIndex !== category.subcategories!.length - 1 ? 'border-b border-line-strong/50' : ''
                             }`}
                         >
                             {/* Indent + connector */}
                             <div className="w-9 sm:w-10 flex justify-center">
-                                <div className="w-4 h-4 sm:w-5 sm:h-5 border-l-2 border-b-2 border-[#2a3f2a] rounded-bl-md" />
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 border-l-2 border-b-2 border-line-strong rounded-bl-md" />
                             </div>
 
                             {/* Subcategory Icon */}
                             <div
-                                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-[#1a2a1a]"
+                                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-surface"
                                 style={{ color: accentColor }}
                             >
                                 <Icons.Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-60" />
                             </div>
 
                             {/* Name */}
-                            <p className="flex-1 text-xs sm:text-sm text-gray-300 truncate">{sub.name}</p>
+                            <p className="flex-1 text-xs sm:text-sm text-soft truncate">{sub.name}</p>
 
                             {/* Subcategory Amount */}
-                            <p className={`text-[10px] sm:text-xs font-medium ${category.type === 'income' ? 'text-[#22c55e]/70' : 'text-[#ef4444]/70'}`}>
+                            <p className={`text-[10px] sm:text-xs font-medium ${category.type === 'income' ? 'text-accent/70' : 'text-danger/70'}`}>
                                 {formatAmount(sub.totalAmount || 0)}
                             </p>
 
                             {/* Subcategory Actions */}
-                            <ActionMenu cat={sub} isSubcategory />
+                            {renderMenu(sub, true)}
                         </div>
                     ))}
                 </div>

@@ -11,7 +11,7 @@ import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
-import { getRowsWhere, addRow, SHEETS } from './sheets';
+import { getRowsWhere, getRowById, addRow, SHEETS } from './sheets';
 import { generateId } from './utils';
 
 // User type for our sheets database
@@ -46,31 +46,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 password: { label: 'Password', type: 'password' },
             },
             async authorize(credentials) {
-                if (!credentials?.email || !credentials?.password) {
-                    throw new Error('Email and password are required');
-                }
+                const { email: rawEmail, password } = credentials ?? {};
+                if (typeof rawEmail !== 'string' || typeof password !== 'string' || !rawEmail || !password) return null;
 
-                const email = credentials.email as string;
-                const password = credentials.password as string;
+                // Registration stores emails in lower case
+                const email = rawEmail.toLowerCase().trim();
 
                 try {
                     // Find user in Google Sheets
                     const users = await getRowsWhere<SheetUser>(SHEETS.USERS, { email });
                     const user = users[0];
 
-                    if (!user) {
-                        throw new Error('No user found with this email');
-                    }
-
-                    if (user.authProvider === 'google') {
-                        throw new Error('This email is registered with Google. Please use Google Sign In.');
-                    }
-
-                    // Verify password
-                    const isValidPassword = await bcrypt.compare(password, user.passwordHash);
-                    if (!isValidPassword) {
-                        throw new Error('Invalid password');
-                    }
+                    // One answer for every failure, so nobody can probe which emails are registered
+                    if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) return null;
 
                     return {
                         id: user.userId,
@@ -119,24 +107,38 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                         // User exists, use their ID
                         console.log('Existing user found:', existingUsers[0].userId);
                         user.id = existingUsers[0].userId;
+                        // Keep the name and photo the user chose in their profile
+                        user.name = existingUsers[0].name || user.name;
+                        user.image = existingUsers[0].imageUrl || null;
                     }
                 } catch (error) {
-                    // Log the error but ALLOW login anyway
-                    // User can still authenticate, we just couldn't save to sheets
-                    console.error('Error saving user to Google Sheets:', error);
-                    // Generate a temporary ID if sheets failed
-                    user.id = `temp_${Date.now()}`;
-                    // Still allow the sign in to proceed
+                    // Don't sign in with a made-up ID: anything the user saved
+                    // would be lost the next time they sign in.
+                    console.error('Google sign-in could not reach the users sheet:', error);
+                    return '/login?error=Unavailable';
                 }
             }
-            // Always return true to allow sign in
             return true;
         },
 
         // Add user ID to JWT
-        async jwt({ token, user }) {
+        async jwt({ token, user, trigger }) {
             if (user) {
                 token.userId = user.id;
+                token.name = user.name;
+                token.picture = user.image;
+            }
+            // After a profile edit, reload from the sheet; never trust values sent by the client
+            if (trigger === 'update' && token.userId) {
+                try {
+                    const row = await getRowById<SheetUser>(SHEETS.USERS, 'userId', token.userId as string);
+                    if (row) {
+                        token.name = row.name;
+                        token.picture = row.imageUrl || null;
+                    }
+                } catch (error) {
+                    console.error('Could not refresh session from profile:', error);
+                }
             }
             return token;
         },

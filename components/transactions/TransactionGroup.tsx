@@ -25,7 +25,7 @@ interface TransactionGroupProps {
 export function TransactionGroup({ title, transactions }: TransactionGroupProps) {
     return (
         <div className="pb-2">
-            <h3 className="px-6 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-widest sticky top-[138px] bg-[#0a0f0a] z-[5]">
+            <h3 className="px-6 py-2 text-[11px] font-bold text-subtle uppercase tracking-widest sticky top-[138px] bg-page z-[5]">
                 {title}
             </h3>
             <div className="space-y-1">

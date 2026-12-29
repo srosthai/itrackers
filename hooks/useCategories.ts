@@ -51,6 +51,7 @@ export function useCategories(): UseCategoriesReturn {
                 color: c.color || (c.type === 'income' ? '#22c55e' : '#ef4444') // Green for Income, Red for Expense
             }));
             setCategories(enrichedCategories);
+            setError(null);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Unknown error');
         } finally {

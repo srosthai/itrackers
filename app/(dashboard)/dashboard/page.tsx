@@ -1,456 +1,169 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
 import { useDashboard } from '@/hooks';
 import {
-    BalanceCard,
-    StatsRow,
-    SpendingChart,
-    RecentTransactions,
-    MobileHeader,
     BottomNavigation,
+    CashflowChart,
+    CategoryDonut,
     FloatingActionButton,
+    MobileHeader,
+    RecentTransactions,
+    StatCard,
 } from '@/components/dashboard';
-import { Icons } from '@/components/ui';
+import { Icons, LoadError } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
+import { addMonths, formatDate, toISODate } from '@/lib/date';
+import { formatCurrency } from '@/lib/utils';
 
-// =====================================================
-// DASHBOARD PAGE
-// 
-// Mobile-first design following reference image
-// Desktop: Shows with sidebar layout
-// Mobile: Full-width with bottom navigation
-// 
-// Architecture:
-// - useDashboard hook: Data fetching & state
-// - Components: Presentational only
-// - Page: Composition layer
-// =====================================================
+type ChartPeriod = 'week' | 'month' | 'year';
 
 export default function DashboardPage() {
-    const { t } = useLanguage();
-    const {
-        stats,
-        recentTransactions,
-        weeklySpending,
-        dailySpending,
-        hourlySpending,
-        monthlySpending,
-        isLoading,
-        showBalance,
-        toggleBalanceVisibility,
-    } = useDashboard();
+    const { t, locale } = useLanguage();
+    const { data, month, hasError, changeMonth, retry } = useDashboard();
+    const [showBalance, setShowBalance] = useState(true);
+    const [period, setPeriod] = useState<ChartPeriod>('month');
 
-    // Use total balance from stats
-    const totalBalance = stats?.totalBalance.amount || 0;
+    const currentMonth = toISODate(new Date()).slice(0, 7);
+    const monthName = formatDate(`${month}-01`, locale, { month: 'long', year: 'numeric' });
 
-    return (
-        <div className="min-h-[100dvh] bg-[#0a0f0a]">
-            {/* Mobile Layout */}
-            <div className="lg:hidden">
-                {/* Mobile Header - Sticky with its own padding */}
-                <MobileHeader />
-
-                <div className="px-3 sm:px-4 pb-28">
-                    {/* Balance Card */}
-                    <div className="mb-3 sm:mb-4">
-                        {isLoading ? (
-                            <BalanceCardSkeleton />
-                        ) : (
-                            <BalanceCard
-                                balance={totalBalance}
-                                showBalance={showBalance}
-                                onToggleVisibility={toggleBalanceVisibility}
-                                isPremium={false}
-                            />
-                        )}
-                    </div>
-
-                    {/* Stats Row */}
-                    <div className="mb-3 sm:mb-4">
-                        {isLoading ? (
-                            <StatsRowSkeleton />
-                        ) : (
-                            <StatsRow
-                                income={{
-                                    amount: stats?.income.amount || 0,
-                                    change: stats?.income.change,
-                                }}
-                                expense={{
-                                    amount: stats?.expense.amount || 0,
-                                    change: stats?.expense.change,
-                                }}
-                                profit={{
-                                    amount: stats?.netProfit.amount || 0,
-                                    change: stats?.netProfit.change,
-                                }}
-                            />
-                        )}
-                    </div>
-
-                    {/* Spending Chart */}
-                    <div className="mb-3 sm:mb-4">
-                        {isLoading ? (
-                            <ChartSkeleton />
-                        ) : (
-                            <SpendingChart
-                                amount={stats?.expense.amount || 0}
-                                change={stats?.expense.change || 0}
-                                weeklyData={weeklySpending}
-                                dailyData={dailySpending}
-                                hourlyData={hourlySpending}
-                                monthlyData={monthlySpending}
-                            />
-                        )}
-                    </div>
-
-                    {/* Recent Transactions */}
-                    {isLoading ? (
-                        <TransactionsSkeleton />
-                    ) : (
-                        <RecentTransactions transactions={recentTransactions} limit={5} t={t} />
-                    )}
-                </div>
-
-                {/* Bottom Navigation */}
-                <BottomNavigation />
-
-                {/* Floating Action Button */}
-                <FloatingActionButton />
-            </div>
-
-            {/* Desktop Layout - Uses DashboardLayout from parent */}
-            <div className="hidden lg:block">
-                <DesktopDashboard
-                    stats={stats}
-                    recentTransactions={recentTransactions}
-                    weeklySpending={weeklySpending}
-                    dailySpending={dailySpending}
-                    hourlySpending={hourlySpending}
-                    monthlySpending={monthlySpending}
-                    totalBalance={totalBalance}
-                    showBalance={showBalance}
-                    toggleBalanceVisibility={toggleBalanceVisibility}
-                    isLoading={isLoading}
-                />
-            </div>
-        </div>
-    );
-}
-
-// =====================================================
-// DESKTOP LAYOUT COMPONENT
-// =====================================================
-
-interface DesktopDashboardProps {
-    stats: ReturnType<typeof useDashboard>['stats'];
-    recentTransactions: ReturnType<typeof useDashboard>['recentTransactions'];
-    weeklySpending: number[];
-    dailySpending: number[];
-    hourlySpending: number[];
-    monthlySpending: number[];
-    totalBalance: number;
-    showBalance: boolean;
-    toggleBalanceVisibility: () => void;
-    isLoading: boolean;
-}
-
-function DesktopDashboard({
-    stats,
-    recentTransactions,
-    weeklySpending,
-    dailySpending,
-    hourlySpending,
-    monthlySpending,
-    totalBalance,
-    showBalance,
-    toggleBalanceVisibility,
-    isLoading,
-}: DesktopDashboardProps) {
-    const { t, language } = useLanguage();
-    const currentMonth = new Date().toLocaleDateString(language === 'km' ? 'km-KH' : 'en-US', { month: 'long', year: 'numeric' });
-
-    return (
-        <div className="p-6 max-w-7xl mx-auto">
-            {/* Page Header - Always visible */}
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-white">{t('dashboard.title')}</h1>
-                <p className="text-gray-500">{currentMonth}</p>
-            </div>
-
-            {/* Top Row: Balance + Stats - 4 equal columns */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-                {/* Balance Card */}
-                {isLoading ? (
-                    <StatCardSkeleton />
-                ) : (
-                    <StatCard
-                        label={t('dashboard.totalBalance')}
-                        amount={totalBalance}
-                        type="balance"
-                        showBalance={showBalance}
-                        onToggleVisibility={toggleBalanceVisibility}
-                    />
-                )}
-
-                {/* Income Card */}
-                {isLoading ? (
-                    <StatCardSkeleton />
-                ) : (
-                    <StatCard
-                        label={t('dashboard.income')}
-                        amount={stats?.income.amount || 0}
-                        change={stats?.income.change}
-                        type="income"
-                    />
-                )}
-
-                {/* Expense Card */}
-                {isLoading ? (
-                    <StatCardSkeleton />
-                ) : (
-                    <StatCard
-                        label={t('dashboard.expense')}
-                        amount={stats?.expense.amount || 0}
-                        change={stats?.expense.change}
-                        type="expense"
-                    />
-                )}
-
-                {/* Profit Card */}
-                {isLoading ? (
-                    <StatCardSkeleton />
-                ) : (
-                    <StatCard
-                        label={t('dashboard.profit')}
-                        amount={stats?.netProfit.amount || 0}
-                        change={stats?.netProfit.change}
-                        type="profit"
-                    />
-                )}
-            </div>
-
-            {/* Main Content Grid */}
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                {/* Left: Chart + Transactions */}
-                <div className="xl:col-span-3 space-y-6">
-                    {isLoading ? (
-                        <ChartSkeleton />
-                    ) : (
-                        <SpendingChart
-                            amount={stats?.expense.amount || 0}
-                            change={stats?.expense.change || 0}
-                            weeklyData={weeklySpending}
-                            dailyData={dailySpending}
-                            hourlyData={hourlySpending}
-                            monthlyData={monthlySpending}
-                        />
-                    )}
-                    {isLoading ? (
-                        <TransactionsSkeleton />
-                    ) : (
-                        <RecentTransactions transactions={recentTransactions} limit={6} t={t} />
-                    )}
-                </div>
-            </div>
-
-            {/* Floating Action Button */}
-            <FloatingActionButton />
-        </div>
-    );
-}
-
-// =====================================================
-// DESKTOP STAT CARD
-// =====================================================
-
-interface StatCardProps {
-    label: string;
-    amount: number;
-    change?: number | null;
-    type: 'income' | 'expense' | 'profit' | 'balance';
-    showBalance?: boolean;
-    onToggleVisibility?: () => void;
-}
-
-function StatCard({ label, amount, change, type, showBalance = true, onToggleVisibility }: StatCardProps) {
-    const formattedAmount = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount);
-
-    const colors = {
-        income: { text: 'text-[#22c55e]', bg: 'bg-[#22c55e]/10', icon: Icons.ArrowDown },
-        expense: { text: 'text-[#ef4444]', bg: 'bg-[#ef4444]/10', icon: Icons.ArrowUp },
-        profit: { text: 'text-white', bg: 'bg-[#3b82f6]/10', icon: Icons.TrendingUp },
-        balance: { text: 'text-white', bg: 'bg-[#22c55e]/10', icon: Icons.Wallet },
+    // Keys are days ("2026-12-25"), or months ("2026-12") in the year view
+    const formatLabel = (key: string, long = false) => {
+        if (key.length === 7) {
+            return formatDate(`${key}-01`, locale, long ? { month: 'long', year: 'numeric' } : { month: 'short' });
+        }
+        if (long) return formatDate(key, locale, { weekday: 'short', day: 'numeric', month: 'short' });
+        return period === 'week' ? formatDate(key, locale, { weekday: 'short' }) : String(Number(key.slice(8)));
     };
 
-    const config = colors[type];
-    const Icon = config.icon;
+    const periods: { value: ChartPeriod; label: string }[] = [
+        { value: 'week', label: t('dashboard.last7days') },
+        { value: 'month', label: formatDate(`${month}-01`, locale, { month: 'short' }) },
+        { value: 'year', label: month.slice(0, 4) },
+    ];
 
-    const isBalance = type === 'balance';
-    const displayAmount = isBalance && !showBalance ? '••••••••' : formattedAmount;
+    const stats = data?.stats;
+    const comparison = (change: number | null) => (change === null ? t('dashboard.noComparison') : t('dashboard.vsLastMonth'));
+    const BalanceIcon = showBalance ? Icons.Eye : Icons.EyeOff;
+    const monthButton = 'w-10 h-10 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors disabled:opacity-30 disabled:pointer-events-none';
 
     return (
-        <div className="rounded-xl bg-[#0f1610] p-5 border border-[#1a2f1a] h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-                <p className="text-sm text-gray-400">{label}</p>
-                <div className={`w-10 h-10 rounded-lg ${config.bg} flex items-center justify-center`}>
-                    <Icon className={`w-5 h-5 ${config.text}`} />
+        <div className="min-h-dvh">
+            <div className="lg:hidden"><MobileHeader /></div>
+
+            <div className="max-w-7xl mx-auto px-4 lg:px-6 pb-28 lg:pt-6">
+                <div className="flex items-center justify-between gap-3 mb-4 lg:mb-6">
+                    <h1 className="text-xl lg:text-2xl font-bold text-ink">{t('dashboard.title')}</h1>
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center rounded-xl border border-line bg-card">
+                            <button type="button" className={monthButton} onClick={() => changeMonth(addMonths(month, -1))} aria-label={t('calendar.previousMonth')}>
+                                <Icons.ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <span className="min-w-28 sm:min-w-32 text-center text-sm font-medium text-ink" aria-live="polite">{monthName}</span>
+                            <button type="button" className={monthButton} onClick={() => changeMonth(addMonths(month, 1))} disabled={month >= currentMonth} aria-label={t('calendar.nextMonth')}>
+                                <Icons.ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <Link href="/transactions?action=add&type=expense" className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors">
+                            <Icons.Plus className="w-4 h-4" />
+                            {t('transactions.addTransaction')}
+                        </Link>
+                    </div>
                 </div>
-            </div>
-            <div>
-                <div className="flex items-center gap-2">
-                    <p className={`text-2xl font-bold ${config.text}`}>{displayAmount}</p>
-                    {isBalance && onToggleVisibility && (
-                        <button
-                            onClick={onToggleVisibility}
-                            className="p-1.5 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-                            aria-label={showBalance ? 'Hide balance' : 'Show balance'}
-                        >
-                            {showBalance ? (
-                                <Icons.Eye className="w-4 h-4" />
-                            ) : (
-                                <Icons.EyeOff className="w-4 h-4" />
-                            )}
-                        </button>
-                    )}
-                </div>
-                {change !== undefined && change !== null && (
-                    <p className={`text-sm mt-1 ${change >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-                        {change >= 0 ? '+' : ''}{change.toFixed(1)}% vs last month
-                    </p>
+
+                {hasError && !data ? <LoadError onRetry={retry} /> : !data || !stats ? <DashboardSkeleton /> : (
+                    <div className="space-y-4 lg:space-y-6">
+                        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
+                            {[
+                                <StatCard
+                                    key="balance"
+                                    label={t('dashboard.totalBalance')}
+                                    value={showBalance ? formatCurrency(stats.totalBalance.amount) : '••••••'}
+                                    icon="Wallet"
+                                    hint={t('dashboard.allTime')}
+                                    action={
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowBalance(!showBalance)}
+                                            className="p-1.5 rounded-lg text-subtle hover:text-ink transition-colors"
+                                            aria-label={showBalance ? t('dashboard.hideBalance') : t('dashboard.showBalance')}
+                                        >
+                                            <BalanceIcon className="w-4 h-4" />
+                                        </button>
+                                    }
+                                />,
+                                <StatCard key="income" label={t('dashboard.income')} value={formatCurrency(stats.income.amount)} icon="ArrowDown" tone="income" change={stats.income.change} hint={comparison(stats.income.change)} />,
+                                <StatCard key="expense" label={t('dashboard.expense')} value={formatCurrency(stats.expense.amount)} icon="ArrowUp" tone="expense" change={stats.expense.change} goodWhen="down" hint={comparison(stats.expense.change)} />,
+                                <StatCard key="profit" label={t('dashboard.profit')} value={formatCurrency(stats.netProfit.amount)} icon="TrendingUp" tone="info" change={stats.netProfit.change} hint={comparison(stats.netProfit.change)} />,
+                            ].map((card, i) => (
+                                <div key={card.key} className="animate-list-in min-w-0" style={{ '--i': i } as React.CSSProperties}>{card}</div>
+                            ))}
+                        </div>
+
+                        <div className="grid xl:grid-cols-3 gap-4 lg:gap-6">
+                            <section className="xl:col-span-2 min-w-0 flex flex-col rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 4 } as React.CSSProperties}>
+                                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                    <h2 className="font-semibold text-ink">{t('dashboard.cashflow')}</h2>
+                                    <div role="group" aria-label={t('period.label')} className="flex gap-1 p-1 rounded-lg bg-surface border border-line">
+                                        {periods.map((p) => (
+                                            <button
+                                                key={p.value}
+                                                type="button"
+                                                aria-pressed={period === p.value}
+                                                onClick={() => setPeriod(p.value)}
+                                                className={`px-3 h-8 text-xs font-medium rounded-md transition-colors ${period === p.value ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'}`}
+                                            >
+                                                {p.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 mb-3 text-xs text-muted">
+                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brand" />{t('dashboard.income')}</span>
+                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-danger" />{t('dashboard.expense')}</span>
+                                </div>
+                                <CashflowChart
+                                    key={`${period}-${month}`}
+                                    data={data.cashflow[period]}
+                                    formatLabel={formatLabel}
+                                    labels={{ income: t('dashboard.income'), expense: t('dashboard.expense'), net: t('dashboard.net'), empty: t('chart.noData') }}
+                                />
+                            </section>
+
+                            <section className="min-w-0 rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 5 } as React.CSSProperties}>
+                                <h2 className="font-semibold text-ink mb-4">{t('dashboard.spendByCategory')}</h2>
+                                <CategoryDonut
+                                    slices={data.spendByCategory.map((c) => ({ name: c.name || t('common.uncategorized'), amount: c.amount }))}
+                                    totalLabel={t('dashboard.expense')}
+                                    otherLabel={t('dashboard.other')}
+                                    emptyLabel={t('dashboard.noSpending')}
+                                />
+                            </section>
+                        </div>
+
+                        <RecentTransactions transactions={data.recentTransactions} />
+                    </div>
                 )}
             </div>
+
+            <FloatingActionButton />
+            <BottomNavigation />
         </div>
     );
 }
 
-// =====================================================
-// INLINE SKELETON COMPONENTS
-// =====================================================
-
-function BalanceCardSkeleton() {
+function DashboardSkeleton() {
     return (
-        <div className="h-40 rounded-2xl bg-[#0f1610] border border-[#1a2f1a] p-5 animate-pulse">
-            <div className="flex items-center justify-between mb-4">
-                <div className="w-24 h-4 rounded bg-[#1a2a1a]" />
-                <div className="w-8 h-8 rounded-lg bg-[#1a2a1a]" />
+        <div className="space-y-4 lg:space-y-6 animate-pulse" aria-hidden="true">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
+                {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 sm:h-36 rounded-2xl bg-surface" />)}
             </div>
-            <div className="w-40 h-8 rounded bg-[#1a2a1a] mb-3" />
-            <div className="w-28 h-3 rounded bg-[#1a2a1a]" />
-        </div>
-    );
-}
-
-function StatsRowSkeleton() {
-    return (
-        <div className="space-y-2 sm:space-y-3">
-            {/* Top row - 2 columns */}
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                {[1, 2].map((i) => (
-                    <div
-                        key={i}
-                        className="h-20 sm:h-24 rounded-xl bg-[#0f1610] border border-[#1a2f1a] p-3 animate-pulse"
-                        style={{ animationDelay: `${i * 100}ms` }}
-                    >
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="w-3.5 h-3.5 rounded bg-[#1a2a1a]" />
-                            <div className="w-12 h-3 rounded bg-[#1a2a1a]" />
-                        </div>
-                        <div className="w-24 h-5 rounded bg-[#1a2a1a]" />
-                    </div>
-                ))}
+            <div className="grid xl:grid-cols-3 gap-4 lg:gap-6">
+                <div className="xl:col-span-2 h-96 rounded-2xl bg-surface" />
+                <div className="h-96 rounded-2xl bg-surface" />
             </div>
-            {/* Bottom row - full width */}
-            <div
-                className="h-20 sm:h-24 rounded-xl bg-[#0f1610] border border-[#1a2f1a] p-3 animate-pulse"
-                style={{ animationDelay: '300ms' }}
-            >
-                <div className="flex items-center gap-2 mb-2">
-                    <div className="w-3.5 h-3.5 rounded bg-[#1a2a1a]" />
-                    <div className="w-12 h-3 rounded bg-[#1a2a1a]" />
-                </div>
-                <div className="w-32 h-6 rounded bg-[#1a2a1a]" />
-            </div>
-        </div>
-    );
-}
-
-function StatCardSkeleton() {
-    return (
-        <div className="rounded-xl bg-[#0f1610] p-5 border border-[#1a2f1a] h-full animate-pulse">
-            <div className="flex items-center justify-between mb-3">
-                <div className="w-16 h-4 rounded bg-[#1a2a1a]" />
-                <div className="w-10 h-10 rounded-lg bg-[#1a2a1a]" />
-            </div>
-            <div className="w-28 h-7 rounded bg-[#1a2a1a] mb-2" />
-            <div className="w-20 h-3 rounded bg-[#1a2a1a]" />
-        </div>
-    );
-}
-
-function ChartSkeleton() {
-    return (
-        <div className="rounded-2xl bg-[#0f1610] border border-[#1a2f1a] p-5 animate-pulse">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-                <div>
-                    <div className="w-24 h-4 rounded bg-[#1a2a1a] mb-2" />
-                    <div className="w-32 h-6 rounded bg-[#1a2a1a]" />
-                </div>
-                <div className="flex gap-2">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="w-12 h-7 rounded-lg bg-[#1a2a1a]" />
-                    ))}
-                </div>
-            </div>
-            {/* Chart area */}
-            <div className="h-32 flex items-end justify-between gap-2 pt-4">
-                {[40, 65, 45, 80, 55, 70, 50].map((h, i) => (
-                    <div
-                        key={i}
-                        className="flex-1 rounded-t bg-[#1a2a1a]"
-                        style={{ height: `${h}%`, animationDelay: `${i * 50}ms` }}
-                    />
-                ))}
-            </div>
-            {/* X-axis labels */}
-            <div className="flex justify-between mt-2">
-                {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                    <div key={i} className="w-6 h-3 rounded bg-[#1a2a1a]" />
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function TransactionsSkeleton() {
-    return (
-        <div className="rounded-2xl bg-[#0f1610] border border-[#1a2f1a] p-5">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-                <div className="w-32 h-5 rounded bg-[#1a2a1a] animate-pulse" />
-                <div className="w-16 h-4 rounded bg-[#1a2a1a] animate-pulse" />
-            </div>
-            {/* Items */}
-            <div className="space-y-3">
-                {[1, 2, 3, 4].map((i) => (
-                    <div
-                        key={i}
-                        className="flex items-center gap-3 animate-pulse"
-                        style={{ animationDelay: `${i * 100}ms` }}
-                    >
-                        <div className="w-11 h-11 rounded-xl bg-[#1a2a1a]" />
-                        <div className="flex-1 space-y-2">
-                            <div className="w-32 h-4 rounded bg-[#1a2a1a]" />
-                            <div className="w-20 h-3 rounded bg-[#1a2a1a]" />
-                        </div>
-                        <div className="w-20 h-4 rounded bg-[#1a2a1a]" />
-                    </div>
-                ))}
-            </div>
+            <div className="h-72 rounded-2xl bg-surface" />
         </div>
     );
 }

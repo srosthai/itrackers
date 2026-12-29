@@ -74,6 +74,17 @@ function getSpreadsheetId(): string {
     return id;
 }
 
+/**
+ * Convert a value for storage. Rows are written with RAW input, so text such as
+ * "=IMPORTXML(...)" stays text. Amounts are sent as numbers to keep sheet sums working.
+ */
+function toCell(column: string, value: unknown): string | number {
+    if (value === null || value === undefined || value === '') return '';
+    if (column === 'amount' && Number.isFinite(Number(value))) return Number(value);
+    if (Array.isArray(value)) return value.join(',');
+    return String(value);
+}
+
 // =====================================================
 // CRUD OPERATIONS
 // =====================================================
@@ -147,17 +158,12 @@ export async function addRow<T extends Record<string, unknown>>(
     const columns = SHEET_COLUMNS[sheetName];
 
     // Build row values in column order
-    const values = columns.map((col) => {
-        const value = data[col];
-        if (value === null || value === undefined) return '';
-        if (Array.isArray(value)) return value.join(',');
-        return String(value);
-    });
+    const values = columns.map((col) => toCell(col, data[col]));
 
     await sheets.spreadsheets.values.append({
         spreadsheetId,
         range: `${sheetName}!A:Z`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         insertDataOption: 'INSERT_ROWS',
         requestBody: {
             values: [values],
@@ -217,17 +223,12 @@ export async function updateRow<T extends Record<string, unknown>>(
     const updatedData = { ...currentData, ...updates, updatedAt: new Date().toISOString() };
     const columns = SHEET_COLUMNS[sheetName];
 
-    const values = columns.map((col) => {
-        const value = updatedData[col];
-        if (value === null || value === undefined) return '';
-        if (Array.isArray(value)) return value.join(',');
-        return String(value);
-    });
+    const values = columns.map((col) => toCell(col, updatedData[col]));
 
     await sheets.spreadsheets.values.update({
         spreadsheetId,
         range: `${sheetName}!A${rowIndex}:Z${rowIndex}`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         requestBody: {
             values: [values],
         },
@@ -256,7 +257,9 @@ export async function deleteRow(
         (s) => s.properties?.title === sheetName
     );
 
-    if (!sheet?.properties?.sheetId) {
+    // The first tab's ID is 0, so a falsy check would reject it
+    const sheetId = sheet?.properties?.sheetId;
+    if (sheetId === null || sheetId === undefined) {
         throw new Error(`Sheet ${sheetName} not found`);
     }
 
@@ -295,7 +298,7 @@ export async function deleteRow(
                 {
                     deleteDimension: {
                         range: {
-                            sheetId: sheet.properties.sheetId,
+                            sheetId,
                             dimension: 'ROWS',
                             startIndex: rowIndex,
                             endIndex: rowIndex + 1,
@@ -332,7 +335,7 @@ export async function initializeSheet(sheetName: SheetName): Promise<void> {
         await sheets.spreadsheets.values.update({
             spreadsheetId,
             range: `${sheetName}!A1`,
-            valueInputOption: 'USER_ENTERED',
+            valueInputOption: 'RAW',
             requestBody: {
                 values: [columns],
             },
@@ -350,6 +353,18 @@ export async function valueExists(
 ): Promise<boolean> {
     const rows = await getRowsWhere(sheetName, { [column]: value });
     return rows.length > 0;
+}
+
+/**
+ * Count rows by reading only the ID column
+ */
+export async function countIds(sheetName: SheetName): Promise<number> {
+    const sheets = await getSheetsClient();
+    const response = await sheets.spreadsheets.values.get({
+        spreadsheetId: getSpreadsheetId(),
+        range: `${sheetName}!A2:A`,
+    });
+    return (response.data.values ?? []).filter((row) => row[0]).length;
 }
 
 /**
@@ -380,7 +395,7 @@ export async function updateSheetHeaders(sheetName: SheetName): Promise<void> {
     await sheets.spreadsheets.values.update({
         spreadsheetId,
         range: `${sheetName}!A1`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         requestBody: {
             values: [columns],
         },

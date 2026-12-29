@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Icons, ConfirmModal } from '@/components/ui';
+import { Icons, ConfirmModal, LoadError } from '@/components/ui';
 import { useCategories, Category } from '@/hooks';
 import { CategoryListItem, CategoryModal } from '@/components/categories';
 import { BottomNavigation, FloatingActionButton } from '@/components/dashboard';
@@ -20,6 +20,7 @@ export default function CategoriesPage() {
     // Delete State
     const [deletingItem, setDeletingItem] = useState<{ id: string, name: string } | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
 
     // Edit States
     const [editingCategory, setEditingCategory] = useState<Category | undefined>(undefined);
@@ -29,6 +30,8 @@ export default function CategoriesPage() {
         expenseCategories,
         incomeCategories,
         isLoading,
+        error,
+        refresh,
         addCategory,
         updateCategory,
         deleteCategory
@@ -57,30 +60,37 @@ export default function CategoriesPage() {
     const handleConfirmDelete = async () => {
         if (!deletingItem) return;
         setIsDeleting(true);
-        try {
-            await deleteCategory(deletingItem.id);
-        } finally {
-            setIsDeleting(false);
-            setDeletingItem(null);
-        }
+        setDeleteError('');
+        const success = await deleteCategory(deletingItem.id);
+        setIsDeleting(false);
+        if (success) setDeletingItem(null);
+        else setDeleteError(t('common.deleteError'));
     };
 
     return (
-        <div className="min-h-[100dvh] bg-[#0a0f0a] flex flex-col">
+        <div className="min-h-[100dvh] bg-page flex flex-col">
             {/* Header */}
-            <div className="flex items-center p-4 sticky top-0 bg-[#0a0f0a]/95 backdrop-blur z-10">
-                <h1 className="text-xl font-bold text-white">{t('categories.title')}</h1>
+            <div className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sticky top-0 bg-page/95 backdrop-blur z-10">
+                <h1 className="text-xl font-bold text-ink">{t('categories.title')}</h1>
+                <button
+                    type="button"
+                    onClick={handleAdd}
+                    className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors"
+                >
+                    <Icons.Plus className="w-4 h-4" />
+                    {t('categories.newCategory')}
+                </button>
             </div>
 
-            <div className="flex-1 px-3 sm:px-4 pb-28 sm:pb-24 overflow-y-auto">
+            <div className="flex-1 px-3 sm:px-4 pb-28 lg:pb-8">
                 {/* Tab Toggle */}
-                <div className="flex p-1 bg-[#1a2a1a] rounded-xl mb-3 sm:mb-4 border border-[#2a3f2a]">
+                <div className="flex p-1 bg-surface rounded-xl mb-3 sm:mb-4 border border-line-strong">
                     <button
                         onClick={() => setActiveTab('expense')}
                         className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all touch-manipulation ${
                             activeTab === 'expense'
-                                ? 'bg-[#ef4444]/20 text-[#ef4444]'
-                                : 'text-gray-400 hover:text-white active:text-white'
+                                ? 'bg-danger/10 text-danger'
+                                : 'text-muted hover:text-ink active:text-ink'
                         }`}
                     >
                         <Icons.ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -90,8 +100,8 @@ export default function CategoriesPage() {
                         onClick={() => setActiveTab('income')}
                         className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all touch-manipulation ${
                             activeTab === 'income'
-                                ? 'bg-[#22c55e]/20 text-[#22c55e]'
-                                : 'text-gray-400 hover:text-white active:text-white'
+                                ? 'bg-brand/20 text-accent'
+                                : 'text-muted hover:text-ink active:text-ink'
                         }`}
                     >
                         <Icons.ArrowDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -101,13 +111,13 @@ export default function CategoriesPage() {
 
                 {/* Search */}
                 <div className="relative mb-3 sm:mb-4">
-                    <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-gray-500" />
+                    <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-subtle" />
                     <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t('categories.search')}
-                        className="w-full h-10 sm:h-12 pl-9 sm:pl-10 pr-4 bg-[#1a2a1a] text-white rounded-xl border border-[#2a3f2a] focus:border-[#22c55e] focus:outline-none placeholder:text-gray-500 text-xs sm:text-sm transition-all shadow-inner"
+                        className="w-full h-10 sm:h-12 pl-9 sm:pl-10 pr-4 bg-surface text-ink rounded-xl border border-line-strong focus:border-brand focus:outline-none placeholder:text-subtle text-xs sm:text-sm transition-all shadow-inner"
                     />
                 </div>
 
@@ -118,10 +128,13 @@ export default function CategoriesPage() {
                         Array.from({ length: 5 }).map((_, i) => (
                             <CategoryItemSkeleton key={i} delay={i * 100} />
                         ))
+                    ) : error ? (
+                        <LoadError onRetry={refresh} />
                     ) : filteredCategories.length > 0 ? (
-                        filteredCategories.map(cat => (
+                        filteredCategories.map((cat, i) => (
                             <CategoryListItem
                                 key={cat.categoryId}
+                                index={i}
                                 category={cat}
                                 onEdit={handleEditCategory}
                                 onDelete={handleDeleteCategory}
@@ -129,18 +142,18 @@ export default function CategoriesPage() {
                         ))
                     ) : (
                         <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center px-4">
-                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#1a2a1a] flex items-center justify-center mb-3 sm:mb-4">
-                                <Icons.Tag className="w-7 h-7 sm:w-8 sm:h-8 text-gray-600" />
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-surface flex items-center justify-center mb-3 sm:mb-4">
+                                <Icons.Tag className="w-7 h-7 sm:w-8 sm:h-8 text-subtle" />
                             </div>
-                            <p className="text-white font-medium mb-1 text-sm sm:text-base">{t('categories.noCategories')}</p>
-                            <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
+                            <p className="text-ink font-medium mb-1 text-sm sm:text-base">{t('categories.noCategories')}</p>
+                            <p className="text-xs sm:text-sm text-subtle mb-3 sm:mb-4">
                                 {activeTab === 'expense'
                                     ? 'Add expense categories to organize your spending'
                                     : 'Add income categories to track your earnings'}
                             </p>
                             <button
                                 onClick={handleAdd}
-                                className="px-5 sm:px-6 py-2 bg-[#22c55e] text-[#0a0f0a] font-bold rounded-xl text-sm sm:text-base active:bg-[#16a34a] transition-colors touch-manipulation"
+                                className="px-5 sm:px-6 py-2 bg-brand text-on-brand font-bold rounded-xl text-sm sm:text-base active:bg-brand-hover transition-colors touch-manipulation"
                             >
                                 {t('categories.add')} {activeTab === 'expense' ? t('transactions.expense') : t('transactions.income')}
                             </button>
@@ -150,8 +163,7 @@ export default function CategoriesPage() {
             </div>
 
             {/* Modals */}
-            <CategoryModal
-                isOpen={isCatModalOpen}
+            {isCatModalOpen && <CategoryModal
                 onClose={() => setIsCatModalOpen(false)}
                 onSave={async (data) => {
                     if (editingCategory) {
@@ -163,11 +175,15 @@ export default function CategoriesPage() {
                 initialData={editingCategory}
                 categories={categories}
                 type={activeTab}
-            />
+            />}
 
             <ConfirmModal
                 isOpen={!!deletingItem}
-                onClose={() => setDeletingItem(null)}
+                onClose={() => {
+                    setDeletingItem(null);
+                    setDeleteError('');
+                }}
+                error={deleteError}
                 onConfirm={handleConfirmDelete}
                 title={t('categories.deleteCategory')}
                 description={t('categories.deleteConfirm')}
@@ -191,23 +207,23 @@ export default function CategoriesPage() {
 function CategoryItemSkeleton({ delay = 0 }: { delay?: number }) {
     return (
         <div
-            className="p-3 rounded-xl bg-[#1a2a1a] border border-[#2a3f2a] flex items-center gap-3"
+            className="p-3 rounded-xl bg-surface border border-line-strong flex items-center gap-3"
             style={{ animationDelay: `${delay}ms` }}
         >
             {/* Icon */}
-            <div className="w-10 h-10 rounded-xl bg-[#2a3f2a] animate-pulse" />
+            <div className="w-10 h-10 rounded-xl bg-line-strong animate-pulse" />
 
             {/* Name & Subcategory */}
             <div className="flex-1 min-w-0">
-                <div className="w-24 h-4 rounded bg-[#2a3f2a] mb-1.5 animate-pulse" />
-                <div className="w-16 h-3 rounded bg-[#2a3f2a]/50 animate-pulse" />
+                <div className="w-24 h-4 rounded bg-line-strong mb-1.5 animate-pulse" />
+                <div className="w-16 h-3 rounded bg-line-strong/50 animate-pulse" />
             </div>
 
             {/* Amount */}
-            <div className="w-16 h-4 rounded bg-[#2a3f2a]/60 animate-pulse" />
+            <div className="w-16 h-4 rounded bg-line-strong/60 animate-pulse" />
 
             {/* Action Button */}
-            <div className="w-8 h-8 rounded-lg bg-[#2a3f2a]/50 animate-pulse" />
+            <div className="w-8 h-8 rounded-lg bg-line-strong/50 animate-pulse" />
         </div>
     );
 }

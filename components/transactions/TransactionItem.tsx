@@ -11,6 +11,8 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
+import { formatDate } from '@/lib/date';
+import { formatCurrency } from '@/lib/utils';
 
 interface TransactionItemProps {
     note: string;
@@ -18,22 +20,20 @@ interface TransactionItemProps {
     amount: number;
     type: 'income' | 'expense';
     date?: string; // ISO date string
+    fileCount?: number;
     onEdit?: () => void;
     onDelete?: () => void;
 }
 
-export function TransactionItem({ note, categoryName, amount, type, date, onEdit, onDelete }: TransactionItemProps) {
-    const { t, language } = useLanguage();
+export function TransactionItem({ note, categoryName, amount, type, date, fileCount = 0, onEdit, onDelete }: TransactionItemProps) {
+    const { t, locale } = useLanguage();
     const isIncome = type === 'income';
 
-    const formattedAmount = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD'
-    }).format(amount);
+    const formattedAmount = formatCurrency(amount);
 
     // Format date for display
     const formattedDate = date
-        ? new Date(date).toLocaleDateString(language === 'km' ? 'km-KH' : 'en-US', {
+        ? formatDate(date, locale, {
             month: 'short',
             day: 'numeric',
         })
@@ -89,13 +89,13 @@ export function TransactionItem({ note, categoryName, amount, type, date, onEdit
 
     // Determine Icon & Color base
     let Icon = Icons.Receipt;
-    let bgClass = 'bg-[#1a2a1a]';
-    let iconClass = 'text-gray-400';
+    let bgClass = 'bg-surface';
+    let iconClass = 'text-muted';
 
     if (isIncome) {
         Icon = Icons.BankNotes;
-        bgClass = 'bg-[#22c55e]/10';
-        iconClass = 'text-[#22c55e]';
+        bgClass = 'bg-brand/10';
+        iconClass = 'text-accent';
     } else if (categoryName.toLowerCase().includes('food')) {
         Icon = Icons.Receipt;
         bgClass = 'bg-orange-500/10';
@@ -111,36 +111,46 @@ export function TransactionItem({ note, categoryName, amount, type, date, onEdit
     }
 
     return (
-        <div className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4 px-3 sm:px-4 hover:bg-[#1a2a1a]/50 active:bg-[#1a2a1a]/50 transition-colors rounded-xl mx-1.5 sm:mx-2 cursor-pointer relative group touch-manipulation">
+        <div className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4 px-3 sm:px-4 hover:bg-surface/50 active:bg-surface/50 transition-colors rounded-xl mx-1.5 sm:mx-2 relative">
+            <button type="button" onClick={onEdit} className="flex flex-1 min-w-0 items-center gap-3 sm:gap-4 text-left rounded-lg">
             {/* Icon */}
-            <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${bgClass}`}>
+            <span className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${bgClass}`}>
                 <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${iconClass}`} />
-            </div>
+            </span>
 
             {/* Details */}
-            <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm font-semibold text-white truncate mb-0.5">
+            <span className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold text-ink truncate mb-0.5">
                     {note || categoryName}
-                </p>
-                <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                    {categoryName}{formattedDate && ` · ${formattedDate}`}
-                </p>
-            </div>
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-subtle">
+                    <span className="truncate">{categoryName}{formattedDate && ` · ${formattedDate}`}</span>
+                    {fileCount > 0 && (
+                        <span className="flex items-center gap-0.5 shrink-0 text-muted">
+                            <Icons.PaperClip className="w-3.5 h-3.5" />
+                            <span aria-hidden="true">{fileCount}</span>
+                            <span className="sr-only">{fileCount} {t('files.count')}</span>
+                        </span>
+                    )}
+                </span>
+            </span>
+            </button>
 
             {/* Amount & Menu */}
             <div className="flex items-center gap-1.5 sm:gap-2">
                 <div className="text-right shrink-0">
-                    <p className={`text-xs sm:text-sm font-semibold ${isIncome ? 'text-[#22c55e]' : 'text-red-500'}`}>
+                    <p className={`text-sm font-semibold tabular-nums ${isIncome ? 'text-accent' : 'text-danger'}`}>
                         {isIncome ? '+' : '-'}{formattedAmount}
                     </p>
                 </div>
 
-                {/* Menu Button - Visible on hover/touch or always? */}
-                {/* Always visible on mobile, maybe hover on desktop. Let's make it always visible but subtle */}
                 <button
                     ref={buttonRef}
+                    type="button"
                     onClick={handleToggleMenu}
-                    className={`p-1.5 sm:p-2 rounded-full hover:bg-white/10 active:bg-white/10 text-gray-500 hover:text-white active:text-white transition-colors touch-manipulation ${showMenu ? 'bg-white/10 text-white' : ''}`}
+                    aria-label={`${t('common.edit')} / ${t('common.delete')}`}
+                    aria-expanded={showMenu}
+                    className={`p-2.5 rounded-full hover:bg-ink/10 active:bg-ink/10 text-subtle hover:text-ink active:text-ink transition-colors touch-manipulation ${showMenu ? 'bg-ink/10 text-ink' : ''}`}
                 >
                     <Icons.DotsVertical className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -149,7 +159,7 @@ export function TransactionItem({ note, categoryName, amount, type, date, onEdit
             {/* Action Menu Portal */}
             {showMenu && typeof document !== 'undefined' && createPortal(
                 <div
-                    className="action-menu-portal fixed z-[9999] bg-[#1a2a1a] border border-[#2a3f2a] rounded-xl shadow-xl overflow-hidden min-w-[140px] animate-in fade-in zoom-in-95 duration-100"
+                    className="action-menu-portal fixed z-[9999] bg-surface border border-line-strong rounded-xl shadow-xl overflow-hidden min-w-[140px] animate-scale-up"
                     style={{
                         top: coords.top,
                         left: coords.left,
@@ -157,15 +167,15 @@ export function TransactionItem({ note, categoryName, amount, type, date, onEdit
                 >
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowMenu(false); onEdit?.(); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors text-left"
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-soft hover:bg-ink/5 hover:text-ink transition-colors text-left"
                     >
                         <Icons.Pencil className="w-4 h-4" />
                         {t('common.edit')}
                     </button>
-                    <div className="h-px bg-[#2a3f2a]" />
+                    <div className="h-px bg-line-strong" />
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowMenu(false); onDelete?.(); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors text-left"
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-danger hover:bg-danger/10 hover:text-danger transition-colors text-left"
                     >
                         <Icons.Trash className="w-4 h-4" />
                         {t('common.delete')}

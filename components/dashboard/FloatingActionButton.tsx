@@ -2,7 +2,7 @@
 // FLOATING ACTION BUTTON (FAB)
 //
 // Quick add transaction button
-// Fixed position, always visible
+// Phones and tablets; desktop pages have a button in the header
 // =====================================================
 
 'use client';
@@ -29,29 +29,29 @@ export function FloatingActionButton({ onClick }: FABProps) {
     };
 
     return (
-        <div className="fixed right-3 sm:right-4 z-40 fab-position">
+        <div className="lg:hidden fixed right-3 sm:right-4 z-30 fab-position">
             {/* Quick action menu */}
             {isExpanded && (
-                <div className="absolute bottom-16 right-0 flex flex-col gap-2 sm:gap-3 animate-fade-in">
+                <div className="absolute bottom-16 right-0 flex flex-col gap-2 sm:gap-3 animate-scale-up origin-bottom-right">
                     <Link
                         href="/transactions?action=add&type=expense"
-                        className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-[#1a2a1a] rounded-xl border border-[#2a3f2a] hover:bg-[#243324] active:bg-[#243324] transition-colors shadow-lg touch-manipulation"
+                        className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-surface rounded-xl border border-line-strong hover:bg-surface-hover active:bg-surface-hover transition-colors shadow-lg touch-manipulation"
                         onClick={() => setIsExpanded(false)}
                     >
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ef4444]/20 flex items-center justify-center">
-                            <Icons.ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ef4444]" />
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-danger/20 flex items-center justify-center">
+                            <Icons.ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-danger" />
                         </div>
-                        <span className="text-xs sm:text-sm font-medium text-white whitespace-nowrap">{t('fab.addExpense')}</span>
+                        <span className="text-xs sm:text-sm font-medium text-ink whitespace-nowrap">{t('fab.addExpense')}</span>
                     </Link>
                     <Link
                         href="/transactions?action=add&type=income"
-                        className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-[#1a2a1a] rounded-xl border border-[#2a3f2a] hover:bg-[#243324] active:bg-[#243324] transition-colors shadow-lg touch-manipulation"
+                        className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-surface rounded-xl border border-line-strong hover:bg-surface-hover active:bg-surface-hover transition-colors shadow-lg touch-manipulation"
                         onClick={() => setIsExpanded(false)}
                     >
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#22c55e]/20 flex items-center justify-center">
-                            <Icons.ArrowDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#22c55e]" />
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-brand/20 flex items-center justify-center">
+                            <Icons.ArrowDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent" />
                         </div>
-                        <span className="text-xs sm:text-sm font-medium text-white whitespace-nowrap">{t('fab.addIncome')}</span>
+                        <span className="text-xs sm:text-sm font-medium text-ink whitespace-nowrap">{t('fab.addIncome')}</span>
                     </Link>
                 </div>
             )}
@@ -59,11 +59,12 @@ export function FloatingActionButton({ onClick }: FABProps) {
             {/* Main FAB button */}
             <button
                 onClick={handleClick}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#22c55e] hover:bg-[#16a34a] active:bg-[#16a34a] shadow-lg shadow-[#22c55e]/30 flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${isExpanded ? 'rotate-45' : ''
+                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-brand hover:bg-brand-hover active:bg-brand-hover shadow-lg shadow-brand/30 flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${isExpanded ? 'rotate-45' : ''
                     }`}
-                aria-label="Add transaction"
+                aria-label={t('common.add')}
+                aria-expanded={onClick ? undefined : isExpanded}
             >
-                <Icons.Plus className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+                <Icons.Plus className="w-6 h-6 sm:w-7 sm:h-7 text-on-brand" />
             </button>
 
             {/* Backdrop */}

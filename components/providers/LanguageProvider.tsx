@@ -6,6 +6,8 @@ type Language = 'en' | 'km';
 
 interface LanguageContextType {
     language: Language;
+    /** Locale for dates */
+    locale: string;
     setLanguage: (lang: Language) => void;
     t: (key: string) => string;
 }
@@ -107,52 +109,61 @@ const translations: Record<Language, Record<string, string>> = {
         'common.confirm': 'Confirm',
         'common.uncategorized': 'Uncategorized',
 
-        // Time
-        'time.justNow': 'Just now',
-        'time.minutesAgo': 'm ago',
-        'time.hoursAgo': 'h ago',
-        'time.yesterday': 'Yesterday',
-        'time.daysAgo': 'days ago',
-
         // FAB
         'fab.addExpense': 'Add Expense',
         'fab.addIncome': 'Add Income',
 
         // Chart
-        'chart.spendingTrend': 'Spending Trend',
-        'chart.monthly': 'Monthly',
-        'chart.vsLastMonth': 'vs last month',
-        'chart.vsLastWeek': 'vs last week',
-        'chart.vsYesterday': 'vs yesterday',
-        'chart.vsLastYear': 'vs last year',
-        'chart.week1': 'WEEK 1',
-        'chart.week2': 'WEEK 2',
-        'chart.week3': 'WEEK 3',
-        'chart.week4': 'WEEK 4',
-        'chart.today': 'Today',
-        'chart.week': 'Week',
-        'chart.month': 'Month',
-        'chart.year': 'Year',
-        'chart.mon': 'Mon',
-        'chart.tue': 'Tue',
-        'chart.wed': 'Wed',
-        'chart.thu': 'Thu',
-        'chart.fri': 'Fri',
-        'chart.sat': 'Sat',
-        'chart.sun': 'Sun',
-        'chart.jan': 'Jan',
-        'chart.feb': 'Feb',
-        'chart.mar': 'Mar',
-        'chart.apr': 'Apr',
-        'chart.may': 'May',
-        'chart.jun': 'Jun',
-        'chart.jul': 'Jul',
-        'chart.aug': 'Aug',
-        'chart.sep': 'Sep',
-        'chart.oct': 'Oct',
-        'chart.nov': 'Nov',
-        'chart.dec': 'Dec',
-        'chart.noData': 'No spending data',
+        'chart.noData': 'No activity in this period',
+
+        // Shared UI, filters, files, profile, dashboard
+        'common.close': 'Close',
+        'common.retry': 'Try again',
+        'common.loadError': 'Could not load your data. Check your connection and try again.',
+        'common.saveError': 'Could not save. Please try again.',
+        'common.deleteError': 'Could not delete. Please try again.',
+        'calendar.previousMonth': 'Previous month',
+        'calendar.nextMonth': 'Next month',
+        'period.label': 'Period',
+        'period.all': 'All time',
+        'period.today': 'Today',
+        'period.yesterday': 'Yesterday',
+        'period.week': 'This week',
+        'period.month': 'This month',
+        'period.year': 'This year',
+        'period.custom': 'Custom range',
+        'period.apply': 'Apply',
+        'period.pickStart': 'Choose a start date',
+        'period.pickEnd': 'Choose an end date',
+        'filter.type': 'Type',
+        'filter.allTypes': 'All types',
+        'filter.allCategories': 'All categories',
+        'filter.clear': 'Clear filters',
+        'files.label': 'Files',
+        'files.add': 'Add receipts or files',
+        'files.hint': 'JPEG, PNG, WebP or PDF, up to 10 MB each',
+        'files.notAllowed': 'Some files were skipped. Use JPEG, PNG, WebP or PDF up to 10 MB.',
+        'files.tooMany': 'You can attach up to 10 files.',
+        'files.remove': 'Remove',
+        'files.count': 'files attached',
+        'profile.edit': 'Edit profile',
+        'profile.name': 'Name',
+        'profile.email': 'Email',
+        'profile.emailHint': 'Your email is used to sign in and cannot be changed here.',
+        'profile.changePhoto': 'Change photo',
+        'profile.removePhoto': 'Remove photo',
+        'profile.photoError': 'Use a JPEG, PNG or WebP image up to 10 MB.',
+        'dashboard.allTime': 'All time',
+        'dashboard.vsLastMonth': 'vs last month',
+        'dashboard.noComparison': 'No data last month',
+        'dashboard.hideBalance': 'Hide balance',
+        'dashboard.showBalance': 'Show balance',
+        'dashboard.cashflow': 'Cash flow',
+        'dashboard.net': 'Net',
+        'dashboard.last7days': '7 days',
+        'dashboard.spendByCategory': 'Spending by category',
+        'dashboard.noSpending': 'No spending this month',
+        'dashboard.other': 'Other',
     },
     km: {
         // App
@@ -249,52 +260,61 @@ const translations: Record<Language, Record<string, string>> = {
         'common.confirm': 'បញ្ជាក់',
         'common.uncategorized': 'គ្មានប្រភេទ',
 
-        // Time
-        'time.justNow': 'ឥឡូវនេះ',
-        'time.minutesAgo': 'នាទីមុន',
-        'time.hoursAgo': 'ម៉ោងមុន',
-        'time.yesterday': 'ម្សិលមិញ',
-        'time.daysAgo': 'ថ្ងៃមុន',
-
         // FAB
         'fab.addExpense': 'បន្ថែមចំណាយ',
         'fab.addIncome': 'បន្ថែមចំណូល',
 
         // Chart
-        'chart.spendingTrend': 'និន្នាការចំណាយ',
-        'chart.monthly': 'ប្រចាំខែ',
-        'chart.vsLastMonth': 'បើប្រៀបធៀបខែមុន',
-        'chart.vsLastWeek': 'បើប្រៀបធៀបសប្តាហ៍មុន',
-        'chart.vsYesterday': 'បើប្រៀបធៀបម្សិលមិញ',
-        'chart.vsLastYear': 'បើប្រៀបធៀបឆ្នាំមុន',
-        'chart.week1': 'សប្តាហ៍ ១',
-        'chart.week2': 'សប្តាហ៍ ២',
-        'chart.week3': 'សប្តាហ៍ ៣',
-        'chart.week4': 'សប្តាហ៍ ៤',
-        'chart.today': 'ថ្ងៃនេះ',
-        'chart.week': 'សប្តាហ៍',
-        'chart.month': 'ខែ',
-        'chart.year': 'ឆ្នាំ',
-        'chart.mon': 'ច័ន្ទ',
-        'chart.tue': 'អង្គារ',
-        'chart.wed': 'ពុធ',
-        'chart.thu': 'ព្រហស្បតិ៍',
-        'chart.fri': 'សុក្រ',
-        'chart.sat': 'សៅរ៍',
-        'chart.sun': 'អាទិត្យ',
-        'chart.jan': 'មករា',
-        'chart.feb': 'កុម្ភៈ',
-        'chart.mar': 'មីនា',
-        'chart.apr': 'មេសា',
-        'chart.may': 'ឧសភា',
-        'chart.jun': 'មិថុនា',
-        'chart.jul': 'កក្កដា',
-        'chart.aug': 'សីហា',
-        'chart.sep': 'កញ្ញា',
-        'chart.oct': 'តុលា',
-        'chart.nov': 'វិច្ឆិកា',
-        'chart.dec': 'ធ្នូ',
-        'chart.noData': 'គ្មានទិន្នន័យចំណាយ',
+        'chart.noData': 'គ្មានប្រតិបត្តិការក្នុងរយៈពេលនេះ',
+
+        // Shared UI, filters, files, profile, dashboard
+        'common.close': 'បិទ',
+        'common.retry': 'ព្យាយាមម្តងទៀត',
+        'common.loadError': 'មិនអាចផ្ទុកទិន្នន័យបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្តងទៀត។',
+        'common.saveError': 'មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។',
+        'common.deleteError': 'មិនអាចលុបបានទេ។ សូមព្យាយាមម្តងទៀត។',
+        'calendar.previousMonth': 'ខែមុន',
+        'calendar.nextMonth': 'ខែបន្ទាប់',
+        'period.label': 'រយៈពេល',
+        'period.all': 'គ្រប់ពេល',
+        'period.today': 'ថ្ងៃនេះ',
+        'period.yesterday': 'ម្សិលមិញ',
+        'period.week': 'សប្តាហ៍នេះ',
+        'period.month': 'ខែនេះ',
+        'period.year': 'ឆ្នាំនេះ',
+        'period.custom': 'ជ្រើសរើសកាលបរិច្ឆេទ',
+        'period.apply': 'អនុវត្ត',
+        'period.pickStart': 'ជ្រើសរើសថ្ងៃចាប់ផ្តើម',
+        'period.pickEnd': 'ជ្រើសរើសថ្ងៃបញ្ចប់',
+        'filter.type': 'ប្រភេទប្រតិបត្តិការ',
+        'filter.allTypes': 'ទាំងអស់',
+        'filter.allCategories': 'គ្រប់ប្រភេទ',
+        'filter.clear': 'សម្អាតតម្រង',
+        'files.label': 'ឯកសារ',
+        'files.add': 'បន្ថែមវិក្កយបត្រ ឬឯកសារ',
+        'files.hint': 'JPEG, PNG, WebP ឬ PDF មិនលើស 10 MB ក្នុងមួយឯកសារ',
+        'files.notAllowed': 'ឯកសារខ្លះមិនត្រូវបានបន្ថែមទេ។ សូមប្រើ JPEG, PNG, WebP ឬ PDF មិនលើស 10 MB។',
+        'files.tooMany': 'អ្នកអាចភ្ជាប់ឯកសារបានច្រើនបំផុត 10។',
+        'files.remove': 'ដកចេញ',
+        'files.count': 'ឯកសារភ្ជាប់',
+        'profile.edit': 'កែប្រែគណនី',
+        'profile.name': 'ឈ្មោះ',
+        'profile.email': 'អ៊ីមែល',
+        'profile.emailHint': 'អ៊ីមែលប្រើសម្រាប់ចូលគណនី ហើយមិនអាចប្តូរនៅទីនេះបានទេ។',
+        'profile.changePhoto': 'ប្តូររូបថត',
+        'profile.removePhoto': 'ដករូបថតចេញ',
+        'profile.photoError': 'សូមប្រើរូបភាព JPEG, PNG ឬ WebP មិនលើស 10 MB។',
+        'dashboard.allTime': 'គ្រប់ពេល',
+        'dashboard.vsLastMonth': 'ធៀបនឹងខែមុន',
+        'dashboard.noComparison': 'គ្មានទិន្នន័យខែមុន',
+        'dashboard.hideBalance': 'លាក់សមតុល្យ',
+        'dashboard.showBalance': 'បង្ហាញសមតុល្យ',
+        'dashboard.cashflow': 'លំហូរសាច់ប្រាក់',
+        'dashboard.net': 'សល់សុទ្ធ',
+        'dashboard.last7days': '៧ ថ្ងៃ',
+        'dashboard.spendByCategory': 'ចំណាយតាមប្រភេទ',
+        'dashboard.noSpending': 'គ្មានចំណាយក្នុងខែនេះ',
+        'dashboard.other': 'ផ្សេងៗ',
     },
 };
 
@@ -319,6 +339,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
+    useEffect(() => {
+        document.documentElement.lang = language;
+    }, [language]);
+
     const setLanguage = (lang: Language) => {
         setLanguageState(lang);
         localStorage.setItem('language', lang);
@@ -330,14 +354,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
     if (!mounted) {
         return (
-            <LanguageContext.Provider value={{ language: 'en', setLanguage, t }}>
+            <LanguageContext.Provider value={{ language: 'en', locale: 'en-US', setLanguage, t }}>
                 {children}
             </LanguageContext.Provider>
         );
     }
 
     return (
-        <LanguageContext.Provider value={{ language, setLanguage, t }}>
+        <LanguageContext.Provider value={{ language, locale: language === 'km' ? 'km-KH' : 'en-US', setLanguage, t }}>
             {children}
         </LanguageContext.Provider>
     );

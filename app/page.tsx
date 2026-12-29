@@ -1,305 +1,212 @@
-'use client';
-
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import Image from 'next/image';
-import { useTheme } from '@/components/providers';
+import Link from 'next/link';
+import { DashboardPreview } from '@/components/landing/DashboardPreview';
+import { Icons, type IconName } from '@/components/ui/Icons';
+import { ThemeButton } from '@/components/ui/PreferenceToggles';
+import { getPublicStats } from '@/lib/public-stats';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
 // =====================================================
-// HOME PAGE - I-Tracker Landing
+// LANDING PAGE
 //
-// Modern, clean landing page with I-Tracker branding
-// Mobile-first responsive design
+// Rendered on the server so search engines get the full
+// page. Rebuilt hourly to refresh the user totals.
 // =====================================================
 
-export default function HomePage() {
-  const { theme, toggleTheme } = useTheme();
-  return (
-    <div className="min-h-screen bg-[#0a0f0a] flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#0a0f0a]/80 backdrop-blur-lg border-b border-[#1a2f1a] safe-area-top">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6">
-          <div className="flex items-center justify-between h-14 sm:h-20">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 shrink-0">
-              <Image
-                src="/i-tracker.png"
-                alt="I-Tracker"
-                width={180}
-                height={50}
-                className="h-8 sm:h-12 w-auto"
-                priority
-              />
-            </Link>
+export const revalidate = 3600;
 
-            {/* Navigation */}
-            <div className="flex items-center gap-1 sm:gap-3">
-              {/* Theme Toggle */}
-              <button
-                onClick={toggleTheme}
-                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors touch-manipulation"
-                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-              </button>
+export const metadata: Metadata = {
+    alternates: { canonical: '/' },
+};
 
-              <Link
-                href="/login"
-                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-gray-300 hover:text-white transition-colors touch-manipulation"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="px-3 sm:px-4 py-2 bg-[#22c55e] hover:bg-[#16a34a] text-[#0a0f0a] text-xs sm:text-sm font-semibold rounded-lg transition-all hover:shadow-lg hover:shadow-[#22c55e]/20 touch-manipulation"
-              >
-                Get Started
-              </Link>
-            </div>
-          </div>
+const features: { icon: IconName; title: string; text: string; tone: string }[] = [
+    { icon: 'ArrowDown', title: 'Track income', text: 'Record salary, sales and side work under your own categories.', tone: 'bg-brand/15 text-accent' },
+    { icon: 'ArrowUp', title: 'Monitor expenses', text: 'Log spending in seconds and see which categories take the most.', tone: 'bg-danger/10 text-danger' },
+    { icon: 'ChartBar', title: 'Read clear charts', text: 'Compare income with expenses by week, month or year.', tone: 'bg-info/10 text-info' },
+    { icon: 'PaperClip', title: 'Keep receipts together', text: 'Attach several photos or PDFs to any transaction.', tone: 'bg-brand/15 text-accent' },
+    { icon: 'Calendar', title: 'Find anything by date', text: 'Filter by date range, type or category, or search your notes.', tone: 'bg-info/10 text-info' },
+    { icon: 'Home', title: 'Use it on any screen', text: 'Works in the browser on your phone or computer, in light or dark mode.', tone: 'bg-brand/15 text-accent' },
+];
+
+const steps = [
+    { title: 'Create your account', text: 'Sign up with your email address or your Google account.' },
+    { title: 'Add your transactions', text: 'Enter the amount, choose a category and attach the receipt.' },
+    { title: 'See where money goes', text: 'Your dashboard updates with totals, trends and top categories.' },
+];
+
+const questions = [
+    { question: 'Is I-Tracker free?', answer: 'Yes. You can create an account and track income and expenses for free, with no credit card.' },
+    { question: 'Can other users see my transactions?', answer: 'No. Your transactions and files are only shown to you when you are signed in.' },
+    { question: 'Does I-Tracker work in Khmer?', answer: 'Yes. After you sign in, you can switch between English and Khmer at any time.' },
+    { question: 'Do I need to install an app?', answer: 'No. It runs in your browser. You can also add it to your phone’s home screen to open it like an app.' },
+];
+
+const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+        { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, description: SITE_DESCRIPTION, inLanguage: 'en' },
+        { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/icon-512.png` },
+        {
+            '@type': 'WebApplication',
+            name: SITE_NAME,
+            url: SITE_URL,
+            description: SITE_DESCRIPTION,
+            applicationCategory: 'FinanceApplication',
+            operatingSystem: 'Any',
+            browserRequirements: 'Requires JavaScript',
+            inLanguage: ['en', 'km'],
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            publisher: { '@id': `${SITE_URL}/#organization` },
+        },
+        {
+            '@type': 'FAQPage',
+            mainEntity: questions.map(({ question, answer }) => ({
+                '@type': 'Question',
+                name: question,
+                acceptedAnswer: { '@type': 'Answer', text: answer },
+            })),
+        },
+    ],
+};
+
+const formatCount = (count: number) => new Intl.NumberFormat('en-US').format(count);
+
+export default async function HomePage() {
+    const stats = await getPublicStats();
+    const facts = [
+        ...(stats ? [
+            { value: formatCount(stats.users), label: stats.users === 1 ? 'Registered user' : 'Registered users' },
+            { value: formatCount(stats.transactions), label: 'Transactions recorded' },
+        ] : []),
+        { value: '$0', label: 'Cost to use' },
+        { value: '2', label: 'Languages: English and Khmer' },
+    ];
+
+    const primaryButton = 'inline-flex items-center justify-center gap-2 px-7 h-13 rounded-xl bg-brand hover:bg-brand-hover text-on-brand font-semibold transition-colors';
+
+    return (
+        <div className="min-h-dvh bg-page flex flex-col">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+            />
+
+            <header className="sticky top-0 z-20 bg-page/90 backdrop-blur border-b border-line safe-area-top">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-3">
+                    <Link href="/" className="shrink-0">
+                        <Image src="/i-tracker.png" alt="I-Tracker" width={976} height={263} sizes="180px" className="h-8 sm:h-11 w-auto" priority />
+                    </Link>
+                    <nav aria-label="Page sections" className="hidden md:flex items-center gap-6 text-sm font-medium text-muted">
+                        <a href="#features" className="hover:text-ink transition-colors">Features</a>
+                        <a href="#how-it-works" className="hover:text-ink transition-colors">How it works</a>
+                        <a href="#questions" className="hover:text-ink transition-colors">Questions</a>
+                    </nav>
+                    <div className="flex items-center gap-1 sm:gap-2">
+                        <ThemeButton />
+                        <Link href="/login" className="px-2 sm:px-3 py-2 text-sm font-medium text-soft hover:text-ink whitespace-nowrap transition-colors">Sign in</Link>
+                        <Link href="/register" className="px-3 sm:px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold whitespace-nowrap transition-colors">Get started</Link>
+                    </div>
+                </div>
+            </header>
+
+            <main className="flex-1">
+                <section className="bg-gradient-to-b from-brand/10 to-transparent">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-16 sm:pb-24 text-center">
+                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-ink leading-tight text-balance">
+                            Track your money, <span className="text-accent">build your future</span>
+                        </h1>
+                        <p className="mt-5 text-lg text-muted max-w-2xl mx-auto text-pretty">
+                            I-Tracker is a free expense tracker and budget app. Record what you earn and spend, keep your receipts, and see where your money goes.
+                        </p>
+                        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
+                            <Link href="/register" className={primaryButton}>Start tracking free</Link>
+                            <Link href="/login" className="inline-flex items-center justify-center px-7 h-13 rounded-xl border border-line-strong bg-card hover:bg-surface text-ink font-medium transition-colors">Sign in to dashboard</Link>
+                        </div>
+                        <div className="mt-12 sm:mt-16"><DashboardPreview /></div>
+                    </div>
+                </section>
+
+                <section aria-label="I-Tracker in numbers" className="border-y border-line bg-card">
+                    <dl className={`max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid grid-cols-2 gap-8 text-center ${stats ? 'lg:grid-cols-4' : ''}`}>
+                        {facts.map((fact) => (
+                            <div key={fact.label} className="flex flex-col-reverse">
+                                <dt className="mt-1 text-sm text-muted">{fact.label}</dt>
+                                <dd className="text-3xl sm:text-4xl font-bold text-ink tabular-nums">{fact.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
+                <section id="features" className="scroll-mt-20 py-16 sm:py-24">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+                        <h2 className="text-3xl sm:text-4xl font-bold text-ink text-balance">Everything you need to manage money</h2>
+                        <p className="mt-3 text-muted max-w-2xl">Simple tools for daily income and spending, without a spreadsheet.</p>
+                        <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                            {features.map((feature) => {
+                                const Icon = Icons[feature.icon];
+                                return (
+                                    <li key={feature.title} className="p-6 rounded-2xl bg-card border border-line">
+                                        <span className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${feature.tone}`}><Icon className="w-6 h-6" /></span>
+                                        <h3 className="text-lg font-semibold text-ink">{feature.title}</h3>
+                                        <p className="mt-1.5 text-muted">{feature.text}</p>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </section>
+
+                <section id="how-it-works" className="scroll-mt-20 py-16 sm:py-24 bg-card border-y border-line">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+                        <h2 className="text-3xl sm:text-4xl font-bold text-ink">How it works</h2>
+                        <ol className="mt-10 grid md:grid-cols-3 gap-8">
+                            {steps.map((step, i) => (
+                                <li key={step.title}>
+                                    <span className="w-10 h-10 rounded-full bg-brand text-on-brand font-bold flex items-center justify-center" aria-hidden="true">{i + 1}</span>
+                                    <h3 className="mt-4 text-lg font-semibold text-ink">{step.title}</h3>
+                                    <p className="mt-1.5 text-muted">{step.text}</p>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                </section>
+
+                <section id="questions" className="scroll-mt-20 py-16 sm:py-24">
+                    <div className="max-w-3xl mx-auto px-4 sm:px-6">
+                        <h2 className="text-3xl sm:text-4xl font-bold text-ink">Common questions</h2>
+                        <div className="mt-8 divide-y divide-line border-y border-line">
+                            {questions.map(({ question, answer }) => (
+                                <details key={question} className="group">
+                                    <summary className="flex items-center justify-between gap-4 py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold text-ink">
+                                        {question}
+                                        <Icons.ChevronDown className="w-4 h-4 shrink-0 text-subtle transition-transform group-open:rotate-180" />
+                                    </summary>
+                                    <p className="pb-5 text-muted">{answer}</p>
+                                </details>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="pb-16 sm:pb-24 px-4 sm:px-6">
+                    <div className="max-w-6xl mx-auto rounded-3xl bg-income-soft border border-line-strong px-6 py-12 sm:py-16 text-center">
+                        <h2 className="text-3xl sm:text-4xl font-bold text-ink">Ready to take control?</h2>
+                        <p className="mt-3 text-muted">Create an account and add your first transaction today.</p>
+                        <Link href="/register" className={`${primaryButton} mt-8`}>
+                            Create free account
+                            <Icons.ArrowRight className="w-5 h-5" />
+                        </Link>
+                    </div>
+                </section>
+            </main>
+
+            <footer className="bg-card border-t border-line py-8 safe-area-bottom">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <Image src="/i-tracker.png" alt="I-Tracker" width={976} height={263} sizes="140px" className="h-8 w-auto" />
+                    <p className="text-sm text-subtle">© {new Date().getFullYear()} I-Tracker. All rights reserved.</p>
+                </div>
+            </footer>
         </div>
-      </header>
-
-      {/* Hero Section */}
-      <main className="flex-1">
-        <section className="relative overflow-hidden">
-          {/* Background Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#22c55e]/5 via-transparent to-transparent" />
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-[#22c55e]/10 rounded-full blur-3xl" />
-
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
-            <div className="text-center max-w-3xl mx-auto">
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#22c55e]/10 border border-[#22c55e]/20 rounded-full mb-8">
-                <span className="w-2 h-2 bg-[#22c55e] rounded-full animate-pulse" />
-                <span className="text-sm font-medium text-[#22c55e]">Free & Simple Finance Tracking</span>
-              </div>
-
-              {/* Headline */}
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
-                Track Your Money,
-                <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#22c55e] to-[#4ade80]">
-                  Build Your Future
-                </span>
-              </h1>
-
-              {/* Subheadline */}
-              <p className="text-lg sm:text-xl text-gray-400 mb-10 leading-relaxed max-w-2xl mx-auto">
-                I-Tracker helps you manage income, expenses, and savings effortlessly.
-                Get clear insights into your financial health with beautiful dashboards.
-              </p>
-
-              {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link
-                  href="/register"
-                  className="w-full sm:w-auto px-8 py-4 bg-[#22c55e] hover:bg-[#16a34a] text-[#0a0f0a] font-semibold rounded-xl transition-all hover:shadow-xl hover:shadow-[#22c55e]/25 hover:-translate-y-0.5"
-                >
-                  Start Tracking Free
-                </Link>
-                <Link
-                  href="/login"
-                  className="w-full sm:w-auto px-8 py-4 bg-[#1a2a1a] hover:bg-[#243324] text-white font-medium rounded-xl border border-[#2a3f2a] transition-all"
-                >
-                  Sign In to Dashboard
-                </Link>
-              </div>
-
-              {/* Trust Indicators */}
-              <div className="flex items-center justify-center gap-6 mt-10 text-sm text-gray-500">
-                <div className="flex items-center gap-2">
-                  <CheckIcon />
-                  <span>No credit card required</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckIcon />
-                  <span>100% Free</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section className="py-20 bg-[#0f1610]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-                Everything You Need to Manage Money
-              </h2>
-              <p className="text-gray-400 max-w-2xl mx-auto">
-                Simple tools that give you complete control over your finances
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Feature 1 */}
-              <div className="group p-6 bg-[#1a2a1a] border border-[#2a3f2a] rounded-2xl hover:border-[#22c55e]/50 transition-all">
-                <div className="w-14 h-14 rounded-xl bg-[#22c55e]/10 flex items-center justify-center mb-5 group-hover:bg-[#22c55e]/20 transition-colors">
-                  <IncomeIcon />
-                </div>
-                <h3 className="text-xl font-semibold text-white mb-3">Track Income</h3>
-                <p className="text-gray-400 leading-relaxed">
-                  Record all your earnings with custom categories. See your total income at a glance.
-                </p>
-              </div>
-
-              {/* Feature 2 */}
-              <div className="group p-6 bg-[#1a2a1a] border border-[#2a3f2a] rounded-2xl hover:border-[#ef4444]/50 transition-all">
-                <div className="w-14 h-14 rounded-xl bg-[#ef4444]/10 flex items-center justify-center mb-5 group-hover:bg-[#ef4444]/20 transition-colors">
-                  <ExpenseIcon />
-                </div>
-                <h3 className="text-xl font-semibold text-white mb-3">Monitor Expenses</h3>
-                <p className="text-gray-400 leading-relaxed">
-                  Track where every dollar goes. Categorize spending to identify saving opportunities.
-                </p>
-              </div>
-
-              {/* Feature 3 */}
-              <div className="group p-6 bg-[#1a2a1a] border border-[#2a3f2a] rounded-2xl hover:border-[#3b82f6]/50 transition-all">
-                <div className="w-14 h-14 rounded-xl bg-[#3b82f6]/10 flex items-center justify-center mb-5 group-hover:bg-[#3b82f6]/20 transition-colors">
-                  <ChartIcon />
-                </div>
-                <h3 className="text-xl font-semibold text-white mb-3">Visual Insights</h3>
-                <p className="text-gray-400 leading-relaxed">
-                  Beautiful charts and dashboards that help you understand your financial patterns.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Stats Section */}
-        <section className="py-16 border-y border-[#1a2f1a]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              <div>
-                <div className="text-3xl sm:text-4xl font-bold text-[#22c55e] mb-2">100%</div>
-                <div className="text-sm text-gray-400">Free Forever</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-bold text-white mb-2">2</div>
-                <div className="text-sm text-gray-400">Languages</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-bold text-white mb-2">24/7</div>
-                <div className="text-sm text-gray-400">Access Anywhere</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-bold text-white mb-2">Secure</div>
-                <div className="text-sm text-gray-400">Data Protection</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="py-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#1a2a1a] to-[#0f1610] border border-[#2a3f2a] rounded-3xl p-8 sm:p-12 text-center">
-              {/* Decorative elements */}
-              <div className="absolute top-0 right-0 w-64 h-64 bg-[#22c55e]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-              <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#22c55e]/5 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
-
-              <div className="relative">
-                <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-                  Ready to Take Control?
-                </h2>
-                <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-                  Join I-Tracker today and start your journey to better financial management.
-                </p>
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-2 px-8 py-4 bg-[#22c55e] hover:bg-[#16a34a] text-[#0a0f0a] font-semibold rounded-xl transition-all hover:shadow-xl hover:shadow-[#22c55e]/25"
-                >
-                  Create Free Account
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-[#0f1610] border-t border-[#1a2f1a] py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <Image
-                src="/i-tracker.png"
-                alt="I-Tracker"
-                width={140}
-                height={40}
-                className="h-8 w-auto opacity-70"
-              />
-            </div>
-            <p className="text-sm text-gray-500">
-              © {new Date().getFullYear()} I-Tracker. All rights reserved.
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-// =====================================================
-// ICONS
-// =====================================================
-
-function CheckIcon() {
-  return (
-    <svg className="w-4 h-4 text-[#22c55e]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-  );
-}
-
-function IncomeIcon() {
-  return (
-    <svg className="w-7 h-7 text-[#22c55e]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" />
-    </svg>
-  );
-}
-
-function ExpenseIcon() {
-  return (
-    <svg className="w-7 h-7 text-[#ef4444]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
-    </svg>
-  );
-}
-
-function ChartIcon() {
-  return (
-    <svg className="w-7 h-7 text-[#3b82f6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-    </svg>
-  );
-}
-
-function ArrowRightIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-    </svg>
-  );
-}
-
-function SunIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-    </svg>
-  );
+    );
 }
