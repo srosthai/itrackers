@@ -7,6 +7,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
+import { getPasswordError } from '@/lib/password';
+import { getClientIp, isRateLimited } from '@/lib/rate-limit';
 import { getRowsWhere, addRow, SHEETS } from '@/lib/sheets';
 import { generateId } from '@/lib/utils';
 
@@ -45,11 +47,13 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        if (password.length < 8) {
-            return NextResponse.json(
-                { error: 'Password must be at least 8 characters' },
-                { status: 400 }
-            );
+        const passwordError = getPasswordError(password);
+        if (passwordError) {
+            return NextResponse.json({ error: passwordError }, { status: 400 });
+        }
+
+        if (await isRateLimited('register-ip', getClientIp(request.headers), 20, 3600)) {
+            return NextResponse.json({ error: 'Too many attempts. Please try again in an hour.' }, { status: 429 });
         }
 
         // Check if email already exists

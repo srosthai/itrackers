@@ -7,12 +7,19 @@
 // - Custom Google Sheets adapter for user storage
 // =====================================================
 
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { getRowsWhere, getRowById, addRow, SHEETS } from './sheets';
+import { clearRateLimit, getClientIp, isRateLimited } from './rate-limit';
 import { generateId } from './utils';
+
+const LOGIN_WINDOW_SECONDS = 15 * 60;
+
+class TooManyAttempts extends CredentialsSignin {
+    code = 'too_many_attempts';
+}
 
 // User type for our sheets database
 interface SheetUser {
@@ -45,12 +52,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 email: { label: 'Email', type: 'email' },
                 password: { label: 'Password', type: 'password' },
             },
-            async authorize(credentials) {
+            async authorize(credentials, request) {
                 const { email: rawEmail, password } = credentials ?? {};
                 if (typeof rawEmail !== 'string' || typeof password !== 'string' || !rawEmail || !password) return null;
 
                 // Registration stores emails in lower case
                 const email = rawEmail.toLowerCase().trim();
+
+                // Per IP stops one visitor trying many accounts; per email stops many visitors trying one
+                if (await isRateLimited('login-ip', getClientIp(request.headers), 50, LOGIN_WINDOW_SECONDS)
+                    || await isRateLimited('login-email', email, 10, LOGIN_WINDOW_SECONDS)) {
+                    throw new TooManyAttempts();
+                }
 
                 try {
                     // Find user in Google Sheets
@@ -59,6 +72,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
                     // One answer for every failure, so nobody can probe which emails are registered
                     if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) return null;
+
+                    await clearRateLimit('login-email', email);
 
                     return {
                         id: user.userId,

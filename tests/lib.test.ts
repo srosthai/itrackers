@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import { getFileError, isOwnedKey, parseAttachments, MAX_FILE_SIZE } from '../lib/attachments.ts';
 import { buildDashboard } from '../lib/dashboard.ts';
 import { addDays, addMonths, formatDate, getPeriodRange, isISODate, toISODate } from '../lib/date.ts';
+import { getPasswordError } from '../lib/password.ts';
+import { clearRateLimit, getClientIp, isRateLimited } from '../lib/rate-limit.ts';
+import { createResetToken, getResetTokenUserId, verifyResetToken } from '../lib/reset-token.ts';
 import { parseTransactionInput } from '../lib/transaction-input.ts';
 
 const ID = '11111111-2222-3333-4444-555555555555';
@@ -84,4 +87,39 @@ test('stored attachments survive bad or old cell values', () => {
     const file = { key: 'k', name: 'n', size: 1, type: 'image/png' };
     assert.deepEqual(parseAttachments(JSON.stringify([file])), [file]);
     for (const raw of [null, '', 'https://example.com/a.png', '[broken', '[null]']) assert.deepEqual(parseAttachments(raw), []);
+});
+
+test('reset links expire, work once and cannot be forged', () => {
+    process.env.AUTH_SECRET = 'test-only';
+    const now = Date.now();
+    const token = createResetToken('usr_1', 'old-hash', now);
+    assert.equal(getResetTokenUserId(token), 'usr_1');
+    assert.equal(verifyResetToken(token, 'old-hash', now), true);
+    assert.equal(verifyResetToken(token, 'new-hash', now), false, 'dead once the password changed');
+    assert.equal(verifyResetToken(token, 'old-hash', now + 31 * 60_000), false, 'expired');
+    const [, expires, signature] = token.split('.');
+    assert.equal(verifyResetToken(`usr_2.${expires}.${signature}`, 'old-hash', now), false);
+    assert.equal(verifyResetToken(`usr_1.${Number(expires) + 1}.${signature}`, 'old-hash', now), false);
+    for (const bad of [null, '', 'a.b', '.1.x', 'x'.repeat(400)]) assert.equal(getResetTokenUserId(bad), null);
+});
+
+test('rate limit blocks after the limit and can be cleared', async () => {
+    for (let i = 0; i < 3; i++) assert.equal(await isRateLimited('t', 'a', 3, 60), false);
+    assert.equal(await isRateLimited('t', 'a', 3, 60), true);
+    assert.equal(await isRateLimited('t', 'b', 3, 60), false);
+    await clearRateLimit('t', 'a');
+    assert.equal(await isRateLimited('t', 'a', 3, 60), false);
+});
+
+test('visitor IP is only taken from Cloudflare', () => {
+    const ip = (peer: string, visitor: string) => getClientIp(new Headers({ 'x-forwarded-for': peer, 'cf-connecting-ip': visitor }));
+    assert.equal(ip('172.70.1.1', '203.0.113.9'), '203.0.113.9');
+    assert.equal(ip('2606:4700::1', '203.0.113.9'), '203.0.113.9');
+    assert.equal(ip('198.51.100.7', '203.0.113.9'), '198.51.100.7', 'faked header is ignored');
+    assert.equal(getClientIp(new Headers()), 'unknown');
+});
+
+test('password rules', () => {
+    assert.equal(getPasswordError('12345678'), null);
+    for (const bad of [undefined, 12345678, 'short', 'ក'.repeat(25)]) assert.ok(getPasswordError(bad));
 });

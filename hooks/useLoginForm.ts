@@ -85,7 +85,9 @@ export function useLoginForm(): UseLoginFormReturn {
             });
 
             if (result?.error) {
-                setError(result.error === 'CredentialsSignin'
+                setError(result.code === 'too_many_attempts'
+                    ? 'Too many attempts. Wait 15 minutes, or reset your password.'
+                    : result.error === 'CredentialsSignin'
                     ? 'Email or password is incorrect. If you signed up with Google, use Continue with Google.'
                     : 'We could not sign you in. Please try again in a moment.');
                 setIsEmailLoading(false);
