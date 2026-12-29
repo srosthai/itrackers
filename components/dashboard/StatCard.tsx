@@ -35,14 +35,14 @@ export function StatCard({ label, value, icon, tone = 'neutral', hint, change, g
                 </span>
             </div>
             <p className={`text-lg sm:text-2xl font-bold tabular-nums break-words ${TONES[tone].value}`}>{value}</p>
-            <p className="mt-1 text-xs text-subtle">
+            {(hint || change != null) && <p className="mt-1 text-xs text-subtle">
                 {change != null && (
                     <span className={`font-semibold ${isGood ? 'text-accent' : 'text-danger'}`}>
                         {change > 0 ? '+' : ''}{change.toFixed(1)}%{' '}
                     </span>
                 )}
                 {hint}
-            </p>
+            </p>}
         </div>
     );
 }

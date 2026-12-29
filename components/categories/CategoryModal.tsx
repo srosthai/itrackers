@@ -120,6 +120,7 @@ export function CategoryModal({ onClose, onSave, categories, initialData, type =
                     {/* Parent Category Select */}
                     <div>
                         <Select
+                            isSearchable
                             label={t('categories.parentCategory')}
                             value={parentCategoryId}
                             onChange={setParentCategoryId}

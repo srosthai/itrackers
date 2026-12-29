@@ -1,5 +1,5 @@
 export { TransactionFilterBar } from './TransactionFilterBar';
-export { TransactionStatsStrip } from './TransactionStatsStrip';
+export { TransactionSummary } from './TransactionSummary';
 export { TransactionItem } from './TransactionItem';
 export { TransactionGroup } from './TransactionGroup';
 export { TransactionModal } from './TransactionModal';

@@ -15,6 +15,7 @@ import {
 import { Icons, LoadError } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { addMonths, formatDate, toISODate } from '@/lib/date';
+import { UNCATEGORIZED } from '@/lib/transaction-filter';
 import { formatCurrency } from '@/lib/utils';
 
 type ChartPeriod = 'week' | 'month' | 'year';
@@ -134,7 +135,12 @@ export default function DashboardPage() {
                             <section className="min-w-0 rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 5 } as React.CSSProperties}>
                                 <h2 className="font-semibold text-ink mb-4">{t('dashboard.spendByCategory')}</h2>
                                 <CategoryDonut
-                                    slices={data.spendByCategory.map((c) => ({ name: c.name || t('common.uncategorized'), amount: c.amount }))}
+                                    slices={data.spendByCategory.map((c) => ({
+                                        name: c.name || t('common.uncategorized'),
+                                        amount: c.amount,
+                                        href: `/transactions?month=${month}&category=${encodeURIComponent(c.categoryId || UNCATEGORIZED)}&exact=1`,
+                                    }))}
+                                    otherHref={`/transactions?month=${month}`}
                                     totalLabel={t('dashboard.expense')}
                                     otherLabel={t('dashboard.other')}
                                     emptyLabel={t('dashboard.noSpending')}

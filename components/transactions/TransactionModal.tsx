@@ -121,6 +121,7 @@ export function TransactionModal({ onClose, onSave, initialData, defaultType = '
                 </div>
 
                 <Select
+                    isSearchable
                     label={t('transactions.category')}
                     value={parent?.categoryId ?? ''}
                     onChange={setCategoryId}
@@ -130,6 +131,7 @@ export function TransactionModal({ onClose, onSave, initialData, defaultType = '
 
                 {parent && subcategories.length > 0 && (
                     <Select
+                        isSearchable
                         label={t('transactions.subCategory')}
                         value={categoryId === parent.categoryId ? '' : categoryId}
                         onChange={(value) => setCategoryId(value || parent.categoryId)}

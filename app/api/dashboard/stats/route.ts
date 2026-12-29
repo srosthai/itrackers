@@ -56,7 +56,12 @@ export async function GET(request: NextRequest) {
         const names = new Map(
             categories.filter((c) => c.userId === userId || c.userId === 'global').map((c) => [c.categoryId, c.name]),
         );
-        const { stats, cashflow, spendByCategory } = buildDashboard(transactions, month, today);
+        const { stats, cashflow, spendByCategory } = buildDashboard(
+            // Deleted categories are counted together as uncategorized
+            transactions.map((tx) => ({ ...tx, categoryId: names.has(tx.categoryId) ? tx.categoryId : '' })),
+            month,
+            today,
+        );
 
         return NextResponse.json({
             month,

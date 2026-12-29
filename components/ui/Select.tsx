@@ -7,7 +7,9 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useLanguage } from '@/components/providers';
 import { Icons } from './Icons';
+import { matchesSearch, MenuSearch } from './MenuSearch';
 
 interface Option {
     value: string;
@@ -24,13 +26,23 @@ interface SelectProps {
     placeholder?: string;
     className?: string;
     disabled?: boolean;
+    /** Show a search box above the options */
+    isSearchable?: boolean;
 }
 
-export function Select({ label, value, onChange, options, placeholder = 'Select...', className = '', disabled = false }: SelectProps) {
+export function Select({ label, value, onChange, options, placeholder = 'Select...', className = '', disabled = false, isSearchable = false }: SelectProps) {
+    const { t } = useLanguage();
+    const [search, setSearch] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const selectedOption = options.find(opt => opt.value === value);
+
+    const shownOptions = options.filter((opt) => matchesSearch(opt.label, search));
+    const select = (next: string) => {
+        onChange(next);
+        setIsOpen(false);
+    };
 
     // Click outside to close
     useEffect(() => {
@@ -49,7 +61,11 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
 
             <button
                 type="button"
-                onClick={() => !disabled && setIsOpen(!isOpen)}
+                onClick={() => {
+                    setSearch('');
+                    setIsOpen(!isOpen);
+                }}
+                aria-expanded={isOpen}
                 disabled={disabled}
                 className={`w-full h-11 sm:h-12 px-4 bg-surface border rounded-xl flex items-center justify-between transition-colors ${
                     disabled
@@ -68,16 +84,14 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
             {/* Dropdown Menu */}
             {isOpen && !disabled && (
                 <div className="absolute top-full left-0 right-0 mt-2 z-50 max-h-48 sm:max-h-60 overflow-y-auto overscroll-contain bg-surface border border-line-strong rounded-xl shadow-xl">
-                    {options.length > 0 ? options.map((opt) => {
+                    {isSearchable && <MenuSearch value={search} onChange={setSearch} onEnter={() => shownOptions[0] && select(shownOptions[0].value)} />}
+                    {shownOptions.length > 0 ? shownOptions.map((opt) => {
                         const Icon = opt.icon ? Icons[opt.icon] : null;
                         return (
                             <button
                                 key={opt.value}
                                 type="button"
-                                onClick={() => {
-                                    onChange(opt.value);
-                                    setIsOpen(false);
-                                }}
+                                onClick={() => select(opt.value)}
                                 className={`w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-left hover:bg-brand/10 transition-colors ${value === opt.value ? 'text-accent bg-brand/5' : 'text-soft'
                                     }`}
                             >
@@ -92,7 +106,7 @@ export function Select({ label, value, onChange, options, placeholder = 'Select.
                             </button>
                         );
                     }) : (
-                        <div className="p-4 text-center text-sm text-subtle">—</div>
+                        <div className="p-4 text-center text-sm text-subtle">{search ? t('common.noResults') : '—'}</div>
                     )}
                 </div>
             )}

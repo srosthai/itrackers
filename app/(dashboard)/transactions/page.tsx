@@ -3,18 +3,19 @@
 import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTransactions, useCategories, Transaction } from '@/hooks';
-import { TransactionFilterBar, TransactionItem, TransactionModal, TransactionsSkeleton } from '@/components/transactions';
+import { TransactionFilterBar, TransactionItem, TransactionModal, TransactionsSkeleton, TransactionSummary } from '@/components/transactions';
 import { Icons, ConfirmModal, LoadError } from '@/components/ui';
 import { BottomNavigation, FloatingActionButton } from '@/components/dashboard';
 import { useLanguage } from '@/components/providers';
-import { addDays, formatDate, toISODate } from '@/lib/date';
+import { addDays, daysInMonth, formatDate, isISODate, toISODate } from '@/lib/date';
+import { filterTransactions } from '@/lib/transaction-filter';
 
 function TransactionsContent() {
     const { t, locale } = useLanguage();
     const searchParams = useSearchParams();
     const router = useRouter();
     const {
-        groupedTransactions,
+        transactions,
         isLoading,
         error,
         filters,
@@ -25,7 +26,14 @@ function TransactionsContent() {
         refresh
     } = useTransactions();
 
-    const { categories, expenseCategories, incomeCategories } = useCategories();
+    const { categories, expenseCategories, incomeCategories, isLoading: isLoadingCategories } = useCategories();
+
+    const shownTransactions = filterTransactions(transactions, filters, categories);
+    const transactionsByDay = new Map<string, Transaction[]>();
+    for (const tx of shownTransactions) {
+        const day = tx.date.slice(0, 10);
+        transactionsByDay.set(day, [...(transactionsByDay.get(day) ?? []), tx]);
+    }
 
     // Combine expense and income categories with their subcategories for the filter
     const categoriesWithSubs = [...expenseCategories, ...incomeCategories];
@@ -37,7 +45,7 @@ function TransactionsContent() {
     const [deleteError, setDeleteError] = useState('');
     const [defaultType, setDefaultType] = useState<'expense' | 'income'>('expense');
 
-    // Handle query params for opening modal with specific type
+    // Links can open the add form, or show one month's spending (from the dashboard chart)
     useEffect(() => {
         const action = searchParams.get('action');
         const type = searchParams.get('type');
@@ -50,7 +58,20 @@ function TransactionsContent() {
             // Clear query params after opening modal
             router.replace('/transactions', { scroll: false });
         }
-    }, [searchParams, router]);
+
+        const month = searchParams.get('month');
+        if (isISODate(`${month}-01`)) {
+            setFilters({
+                period: 'custom',
+                startDate: `${month}-01`,
+                endDate: `${month}-${daysInMonth(month!)}`,
+                type: 'expense',
+                categoryId: searchParams.get('category') || undefined,
+                isExactCategory: searchParams.has('exact'),
+            });
+            router.replace('/transactions', { scroll: false });
+        }
+    }, [searchParams, router, setFilters]);
 
     // Helper Name Lookups
     const getCategoryName = (id?: string) => categories.find(c => c.categoryId === id)?.name || t('common.uncategorized');
@@ -105,36 +126,39 @@ function TransactionsContent() {
             </div>
 
             <div className="flex-1 px-1.5 sm:px-2 pb-28 lg:pb-8">
-                {isLoading ? (
+                {isLoading || (filters.categoryId && isLoadingCategories) ? (
                     <TransactionsSkeleton />
                 ) : error ? (
                     <LoadError onRetry={refresh} />
-                ) : Object.keys(groupedTransactions).length > 0 ? (
-                    <div className="space-y-4 sm:space-y-6 pt-3 sm:pt-4">
-                        {Object.entries(groupedTransactions).map(([day, txs], groupIndex) => (
-                            <div key={day} className="animate-list-in" style={{ '--i': groupIndex } as React.CSSProperties}>
-                                <h3 className="px-4 sm:px-6 py-1.5 sm:py-2 text-[11px] font-bold text-subtle uppercase tracking-widest">
-                                    {getDayLabel(day)}
-                                </h3>
-                                <div className="space-y-0.5 sm:space-y-1">
-                                    {txs.map(tx => (
-                                        <TransactionItem
-                                            key={tx.transactionId}
-                                            href={`/transactions/${tx.transactionId}`}
-                                            note={tx.note || ''}
-                                            categoryName={getCategoryName(tx.categoryId)}
-                                            amount={tx.amount}
-                                            type={tx.type}
-                                            date={tx.date}
-                                            fileCount={tx.attachments?.length}
-                                            onEdit={() => handleEdit(tx)}
-                                            onDelete={() => handleDelete(tx.transactionId)}
-                                        />
-                                    ))}
+                ) : shownTransactions.length > 0 ? (
+                    <>
+                        <TransactionSummary transactions={shownTransactions} />
+                        <div className="space-y-4 sm:space-y-6 pt-3 sm:pt-4">
+                            {[...transactionsByDay].map(([day, txs], groupIndex) => (
+                                <div key={day} className="animate-list-in" style={{ '--i': groupIndex } as React.CSSProperties}>
+                                    <h3 className="px-4 sm:px-6 py-1.5 sm:py-2 text-[11px] font-bold text-subtle uppercase tracking-widest">
+                                        {getDayLabel(day)}
+                                    </h3>
+                                    <div className="space-y-0.5 sm:space-y-1">
+                                        {txs.map(tx => (
+                                            <TransactionItem
+                                                key={tx.transactionId}
+                                                href={`/transactions/${tx.transactionId}`}
+                                                note={tx.note || ''}
+                                                categoryName={getCategoryName(tx.categoryId)}
+                                                amount={tx.amount}
+                                                type={tx.type}
+                                                date={tx.date}
+                                                fileCount={tx.attachments?.length}
+                                                onEdit={() => handleEdit(tx)}
+                                                onDelete={() => handleDelete(tx.transactionId)}
+                                            />
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    </>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-center px-4">
                         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-surface flex items-center justify-center mb-3 sm:mb-4">

@@ -8,6 +8,7 @@ import { addDays, addMonths, formatDate, getPeriodRange, isISODate, toISODate } 
 import { getPasswordError } from '../lib/password.ts';
 import { clearRateLimit, getClientIp, isRateLimited } from '../lib/rate-limit.ts';
 import { createResetToken, getResetTokenUserId, verifyResetToken } from '../lib/reset-token.ts';
+import { filterTransactions, summarizeTransactions, UNCATEGORIZED } from '../lib/transaction-filter.ts';
 import { parseTransactionInput } from '../lib/transaction-input.ts';
 
 const ID = '11111111-2222-3333-4444-555555555555';
@@ -122,4 +123,24 @@ test('visitor IP is only taken from Cloudflare', () => {
 test('password rules', () => {
     assert.equal(getPasswordError('12345678'), null);
     for (const bad of [undefined, 12345678, 'short', 'ក'.repeat(25)]) assert.ok(getPasswordError(bad));
+});
+
+test('category filter and totals', () => {
+    const categories = [{ categoryId: 'food' }, { categoryId: 'lunch', parentCategoryId: 'food' }, { categoryId: 'pay' }];
+    const list = [
+        { type: 'expense' as const, amount: '0.1', categoryId: 'food', note: 'Market' },
+        { type: 'expense' as const, amount: 0.2, categoryId: 'lunch', note: 'Rice' },
+        { type: 'income' as const, amount: 10, categoryId: 'pay' },
+        { type: 'expense' as const, amount: 5, categoryId: 'deleted' },
+    ];
+    const amounts = (filters: Parameters<typeof filterTransactions>[1]) => filterTransactions(list, filters, categories).map((tx) => Number(tx.amount));
+    assert.deepEqual(amounts({ categoryId: 'food' }), [0.1, 0.2], 'includes subcategories');
+    assert.deepEqual(amounts({ categoryId: 'food', isExactCategory: true }), [0.1]);
+    assert.deepEqual(amounts({ categoryId: 'lunch' }), [0.2]);
+    assert.deepEqual(amounts({ categoryId: UNCATEGORIZED }), [5]);
+    assert.deepEqual(amounts({ categoryId: 'food', search: ' RICE ' }), [0.2]);
+
+    assert.deepEqual(summarizeTransactions(list), { count: 4, income: 10, expense: 5.3, net: 4.7, largest: 10, average: 3.83 });
+    assert.equal(summarizeTransactions(list.slice(0, 2)).expense, 0.3, 'no floating point drift');
+    assert.deepEqual(summarizeTransactions([]), { count: 0, income: 0, expense: 0, net: 0, largest: 0, average: 0 });
 });

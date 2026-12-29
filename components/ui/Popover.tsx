@@ -4,7 +4,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLanguage } from '@/components/providers';
 import { Icons } from './Icons';
+import { matchesSearch, MenuSearch } from './MenuSearch';
 
 interface PopoverProps {
     label: string;
@@ -24,7 +26,16 @@ export function Popover({ label, icon, isActive = false, width = 220, children }
 
     useEffect(() => {
         if (!isOpen) return;
+        const openWidth = window.innerWidth;
         const close = () => setPosition(null);
+        const isTyping = () => document.activeElement?.tagName === 'INPUT' && panelRef.current?.contains(document.activeElement);
+        // Opening a phone's keyboard scrolls the page and changes the height; neither should close the list
+        const closeOnScroll = (e: Event) => {
+            if (!isTyping()) closeIfOutside(e);
+        };
+        const closeOnResize = () => {
+            if (window.innerWidth !== openWidth) close();
+        };
         const closeIfOutside = (e: Event) => {
             const target = e.target as Node;
             if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) close();
@@ -36,13 +47,13 @@ export function Popover({ label, icon, isActive = false, width = 220, children }
         };
         document.addEventListener('pointerdown', closeIfOutside);
         document.addEventListener('keydown', closeOnEscape);
-        window.addEventListener('scroll', closeIfOutside, true);
-        window.addEventListener('resize', close);
+        window.addEventListener('scroll', closeOnScroll, true);
+        window.addEventListener('resize', closeOnResize);
         return () => {
             document.removeEventListener('pointerdown', closeIfOutside);
             document.removeEventListener('keydown', closeOnEscape);
-            window.removeEventListener('scroll', closeIfOutside, true);
-            window.removeEventListener('resize', close);
+            window.removeEventListener('scroll', closeOnScroll, true);
+            window.removeEventListener('resize', closeOnResize);
         };
     }, [isOpen]);
 
@@ -101,5 +112,30 @@ export function MenuOption({ label, isSelected, onClick, hasMore = false }: Menu
             <span className="truncate">{label}</span>
             {hasMore ? <Icons.ChevronRight className="w-3 h-3 shrink-0 text-subtle" /> : isSelected && <Icons.Check className="w-4 h-4 shrink-0" />}
         </button>
+    );
+}
+
+export interface SearchMenuOption {
+    key: string;
+    label: string;
+    isSelected: boolean;
+    onSelect: () => void;
+    /** Only listed once the user types, e.g. subcategories */
+    isSearchOnly?: boolean;
+}
+
+export function SearchMenu({ options }: { options: SearchMenuOption[] }) {
+    const { t } = useLanguage();
+    const [search, setSearch] = useState('');
+    const shown = options.filter((o) => (search.trim() ? matchesSearch(o.label, search) : !o.isSearchOnly));
+
+    return (
+        <>
+            <MenuSearch value={search} onChange={setSearch} onEnter={() => shown[0]?.onSelect()} />
+            <div className="p-1">
+                {shown.map((o) => <MenuOption key={o.key} label={o.label} isSelected={o.isSelected} onClick={o.onSelect} />)}
+                {shown.length === 0 && <p role="status" className="px-3 py-4 text-center text-sm text-subtle">{t('common.noResults')}</p>}
+            </div>
+        </>
     );
 }

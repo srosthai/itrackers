@@ -7,10 +7,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Calendar, Icons, MenuOption, Popover } from '@/components/ui';
+import { Calendar, Icons, MenuOption, Popover, SearchMenu } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import type { Category } from '@/hooks/useCategories';
 import type { TransactionFilters } from '@/hooks/useTransactions';
+import { UNCATEGORIZED } from '@/lib/transaction-filter';
 import { formatDate, getPeriodRange, type Period } from '@/lib/date';
 
 const PERIODS: Period[] = ['today', 'week', 'month', 'year'];
@@ -29,7 +30,14 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
     const parent = available.find((c) =>
         c.categoryId === filters.categoryId || c.subcategories?.some((s) => s.categoryId === filters.categoryId));
     const subcategory = parent?.subcategories?.find((s) => s.categoryId === filters.categoryId);
+    const isUncategorized = filters.categoryId === UNCATEGORIZED;
+    const isExact = !!filters.isExactCategory && filters.categoryId === parent?.categoryId;
     const hasFilters = !!(filters.period || filters.type || filters.categoryId);
+
+    const selectCategory = (close: () => void, categoryId?: string, isExactCategory?: boolean) => {
+        onChange({ categoryId, isExactCategory });
+        close();
+    };
 
     const formatDay = (day: string) => formatDate(day, locale, { month: 'short', day: 'numeric' });
     const periodLabel = filters.period === 'custom' && filters.startDate && filters.endDate
@@ -54,7 +62,7 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
                 {hasFilters && (
                     <button
                         type="button"
-                        onClick={() => onChange({ period: undefined, startDate: undefined, endDate: undefined, type: undefined, categoryId: undefined })}
+                        onClick={() => onChange({ period: undefined, startDate: undefined, endDate: undefined, type: undefined, categoryId: undefined, isExactCategory: undefined })}
                         className="flex items-center justify-center w-10 h-10 rounded-full border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20 transition-colors shrink-0"
                         aria-label={t('filter.clear')}
                     >
@@ -75,7 +83,7 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
                                     label={type ? t(`transactions.${type}`) : t('filter.allTypes')}
                                     isSelected={filters.type === type}
                                     onClick={() => {
-                                        onChange({ type, categoryId: undefined });
+                                        onChange({ type, categoryId: undefined, isExactCategory: undefined });
                                         close();
                                     }}
                                 />
@@ -84,40 +92,42 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
                     )}
                 </Popover>
 
-                <Popover label={parent?.name ?? t('transactions.category')} isActive={!!parent}>
+                <Popover label={parent?.name ?? t(isUncategorized ? 'common.uncategorized' : 'transactions.category')} isActive={!!parent || isUncategorized} width={260}>
                     {(close) => (
-                        <div className="p-1">
-                            {[undefined, ...available].map((category) => (
-                                <MenuOption
-                                    key={category?.categoryId ?? 'all'}
-                                    label={category?.name ?? t('filter.allCategories')}
-                                    isSelected={parent?.categoryId === category?.categoryId}
-                                    onClick={() => {
-                                        onChange({ categoryId: category?.categoryId });
-                                        close();
-                                    }}
-                                />
-                            ))}
-                        </div>
+                        <SearchMenu
+                            options={[
+                                { key: 'all', label: t('filter.allCategories'), isSelected: !filters.categoryId, onSelect: () => selectCategory(close) },
+                                ...available.flatMap((c) => [
+                                    { key: c.categoryId, label: c.name, isSelected: parent === c, onSelect: () => selectCategory(close, c.categoryId) },
+                                    ...(c.subcategories ?? []).map((s) => ({
+                                        key: s.categoryId,
+                                        label: `${c.name} › ${s.name}`,
+                                        isSelected: subcategory === s,
+                                        onSelect: () => selectCategory(close, s.categoryId),
+                                        isSearchOnly: true,
+                                    })),
+                                ]),
+                                { key: UNCATEGORIZED, label: t('common.uncategorized'), isSelected: isUncategorized, onSelect: () => selectCategory(close, UNCATEGORIZED) },
+                            ]}
+                        />
                     )}
                 </Popover>
 
                 {parent && !!parent.subcategories?.length && (
-                    <Popover label={subcategory?.name ?? t('transactions.subCategory')} isActive={!!subcategory}>
+                    <Popover label={subcategory?.name ?? t(isExact ? 'filter.noSubCategory' : 'transactions.subCategory')} isActive={!!subcategory || isExact} width={260}>
                         {(close) => (
-                            <div className="p-1">
-                                {[undefined, ...parent.subcategories!].map((sub) => (
-                                    <MenuOption
-                                        key={sub?.categoryId ?? 'all'}
-                                        label={sub?.name ?? t('filter.allTypes')}
-                                        isSelected={subcategory?.categoryId === sub?.categoryId}
-                                        onClick={() => {
-                                            onChange({ categoryId: sub?.categoryId ?? parent.categoryId });
-                                            close();
-                                        }}
-                                    />
-                                ))}
-                            </div>
+                            <SearchMenu
+                                options={[
+                                    { key: 'all', label: t('filter.allTypes'), isSelected: !subcategory && !isExact, onSelect: () => selectCategory(close, parent.categoryId) },
+                                    ...parent.subcategories!.map((s) => ({
+                                        key: s.categoryId,
+                                        label: s.name,
+                                        isSelected: subcategory === s,
+                                        onSelect: () => selectCategory(close, s.categoryId),
+                                    })),
+                                    { key: 'exact', label: t('filter.noSubCategory'), isSelected: isExact, onSelect: () => selectCategory(close, parent.categoryId, true) },
+                                ]}
+                            />
                         )}
                     </Popover>
                 )}

@@ -24,14 +24,11 @@ export interface Transaction {
     updatedAt?: string;
 }
 
-interface TransactionsStats {
-    totalIncome: number;
-    totalExpense: number;
-}
-
 export interface TransactionFilters {
     type?: string;
     categoryId?: string;
+    /** Leave out the category's subcategories */
+    isExactCategory?: boolean;
     startDate?: string;
     endDate?: string;
     search?: string;
@@ -39,9 +36,8 @@ export interface TransactionFilters {
 }
 
 interface UseTransactionsReturn {
-    // Data
+    /** Matches the period and type; search and category are applied by the page */
     transactions: Transaction[];
-    stats: TransactionsStats;
 
     // State
     isLoading: boolean;
@@ -54,9 +50,6 @@ interface UseTransactionsReturn {
     addTransaction: (data: Partial<Transaction>) => Promise<boolean>;
     updateTransaction: (id: string, data: Partial<Transaction>) => Promise<boolean>;
     deleteTransaction: (id: string) => Promise<boolean>;
-
-    // Transactions keyed by day (YYYY-MM-DD), newest first
-    groupedTransactions: Record<string, Transaction[]>;
 }
 
 // Kept while the app is open, so coming back from a transaction's page shows the
@@ -98,7 +91,6 @@ export function useTransactions(): UseTransactionsReturn {
         try {
             // Build query params
             const params = new URLSearchParams();
-            if (filters.categoryId) params.append('categoryId', filters.categoryId);
             if (filters.startDate) params.append('startDate', filters.startDate);
             if (filters.endDate) params.append('endDate', filters.endDate);
             if (filters.type) params.append('type', filters.type);
@@ -121,7 +113,7 @@ export function useTransactions(): UseTransactionsReturn {
         } finally {
             if (request === latestRequest) setIsLoading(false);
         }
-    }, [filters.categoryId, filters.startDate, filters.endDate, filters.type]);
+    }, [filters.startDate, filters.endDate, filters.type]);
 
     useEffect(() => {
         fetchTransactions();
@@ -175,32 +167,8 @@ export function useTransactions(): UseTransactionsReturn {
         }
     };
 
-    // Derived state: Stats
-    const stats = transactions.reduce(
-        (acc, t) => {
-            if (t.type === 'income') acc.totalIncome += Number(t.amount);
-            if (t.type === 'expense') acc.totalExpense += Number(t.amount);
-            return acc;
-        },
-        { totalIncome: 0, totalExpense: 0 }
-    );
-
-    const groupedTransactions = transactions
-        .filter(t => {
-            if (!filters.search) return true;
-            const search = filters.search.toLowerCase();
-            return t.note?.toLowerCase().includes(search) || t.amount.toString().includes(search);
-        })
-        .reduce((groups, t) => {
-            const key = t.date.slice(0, 10);
-            if (!groups[key]) groups[key] = [];
-            groups[key].push(t);
-            return groups;
-        }, {} as Record<string, Transaction[]>);
-
     return {
         transactions,
-        stats,
         isLoading,
         error,
         filters,
@@ -209,6 +177,5 @@ export function useTransactions(): UseTransactionsReturn {
         addTransaction,
         updateTransaction,
         deleteTransaction,
-        groupedTransactions,
     };
 }
