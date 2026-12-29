@@ -12,6 +12,7 @@ import { useLanguage } from '@/components/providers';
 const navItems: { key: string; href: string; icon: IconName }[] = [
     { key: 'nav.home', href: '/dashboard', icon: 'Home' },
     { key: 'nav.insights', href: '/transactions', icon: 'ChartBar' },
+    { key: 'nav.report', href: '/report', icon: 'Document' },
     { key: 'nav.categories', href: '/categories', icon: 'Tag' },
     { key: 'nav.profile', href: '/profile', icon: 'User' },
 ];
@@ -22,8 +23,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     const { t } = useLanguage();
 
     return (
-        <div className="min-h-dvh bg-page">
-            <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-page border-r border-line z-30">
+        <div className="min-h-dvh bg-page print:min-h-0">
+            <aside className="hidden lg:flex print:hidden! fixed inset-y-0 left-0 w-64 flex-col bg-page border-r border-line z-30">
                 <Link href="/dashboard" className="flex items-center px-6 h-16 shrink-0 border-b border-line">
                     <Image src="/i-tracker.png" alt="I-Tracker" width={976} height={263} sizes="160px" className="h-10 w-auto" priority />
                 </Link>
@@ -62,7 +63,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 </div>
             </aside>
 
-            <main className="lg:pl-64">{children}</main>
+            <main className="lg:pl-64 print:pl-0!">{children}</main>
         </div>
     );
 }

@@ -7,6 +7,7 @@ import { buildDashboard } from '../lib/dashboard.ts';
 import { addDays, addMonths, formatDate, getPeriodRange, isISODate, toISODate } from '../lib/date.ts';
 import { getPasswordError } from '../lib/password.ts';
 import { clearRateLimit, getClientIp, isRateLimited } from '../lib/rate-limit.ts';
+import { buildReport, getMonthRange, getPreviousRange, toCsv } from '../lib/report.ts';
 import { createResetToken, getResetTokenUserId, verifyResetToken } from '../lib/reset-token.ts';
 import { filterTransactions, summarizeTransactions, UNCATEGORIZED } from '../lib/transaction-filter.ts';
 import { parseTransactionInput } from '../lib/transaction-input.ts';
@@ -143,4 +144,35 @@ test('category filter and totals', () => {
     assert.deepEqual(summarizeTransactions(list), { count: 4, income: 10, expense: 5.3, net: 4.7, largest: 10, average: 3.83 });
     assert.equal(summarizeTransactions(list.slice(0, 2)).expense, 0.3, 'no floating point drift');
     assert.deepEqual(summarizeTransactions([]), { count: 0, income: 0, expense: 0, net: 0, largest: 0, average: 0 });
+});
+
+test('report compares with the period before', () => {
+    assert.deepEqual(getPreviousRange(getMonthRange('2026-03')), { start: '2026-02-01', end: '2026-02-28' });
+    assert.deepEqual(getPreviousRange({ start: '2026-01-01', end: '2026-12-31' }), { start: '2025-01-01', end: '2025-12-31' });
+    assert.deepEqual(getPreviousRange({ start: '2026-01-05', end: '2026-01-07' }), { start: '2026-01-02', end: '2026-01-04' });
+
+    const categories = [{ categoryId: 'food', name: 'Food' }, { categoryId: 'lunch', name: 'Lunch', parentCategoryId: 'food' }];
+    const tx = (transactionId: string, type: 'income' | 'expense', date: string, amount: string, categoryId = '') => ({ transactionId, type, date, amount, categoryId });
+    const report = buildReport([
+        tx('1', 'expense', '2026-03-01', '30', 'lunch'),
+        tx('2', 'expense', '2026-03-31', '10', 'deleted'),
+        tx('3', 'income', '2026-03-15', '100'),
+        tx('4', 'expense', '2026-02-28', '20', 'food'),
+        tx('5', 'expense', '2026-04-01', '999', 'food'),
+    ], categories, getMonthRange('2026-03'), 'None');
+
+    assert.deepEqual(report.expense, { amount: 40, previous: 20, change: 100 });
+    assert.deepEqual(report.income, { amount: 100, previous: 0, change: null });
+    assert.deepEqual(report.net, { amount: 60, previous: -20, change: null });
+    assert.deepEqual(report.spending, [{ name: 'Food › Lunch', amount: 30, share: 0.75 }, { name: 'None', amount: 10, share: 0.25 }]);
+    assert.deepEqual(report.rows.map((r) => r.id), ['2', '3', '1']);
+    assert.equal(report.chart.length, 31);
+    assert.deepEqual(buildReport([], [], { start: '2025-12-15', end: '2026-02-01' }, '').chart.map((p) => p.key), ['2025-12', '2026-01', '2026-02']);
+});
+
+test('CSV opens safely in Excel', () => {
+    const row = { id: '1', type: 'expense' as const, date: '2026-03-01', amount: 1.5, category: 'Food', note: '' };
+    const headers = { date: 'Date', note: 'Note', category: 'Category', income: 'Income', expense: 'Expense' };
+    const csv = toCsv([{ ...row, note: '=1+1' }, { ...row, note: 'Rice, "big"', type: 'income' }], headers);
+    assert.equal(csv, '\uFEFFDate,Note,Category,Income,Expense\r\n2026-03-01,\'=1+1,Food,,1.50\r\n2026-03-01,"Rice, ""big""",Food,1.50,\r\n');
 });

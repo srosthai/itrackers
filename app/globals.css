@@ -275,3 +275,43 @@ button, a, input, select, textarea {
     bottom: 1.5rem;
   }
 }
+
+/* =====================================================
+   PRINT (the report's PDF)
+   Always the light colors, on white paper. Keep them the
+   same as html.light above.
+   ===================================================== */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html:root {
+    color-scheme: light;
+    --card: #ffffff;
+    --surface: #f1f5f9;
+    --surface-hover: #e2e8f0;
+    --line: #e2e8f0;
+    --line-strong: #cbd5e1;
+    --ink: #0f172a;
+    --soft: #334155;
+    --muted: #526077;
+    --subtle: #5f6c80;
+    --accent: #166534;
+    --danger: #b91c1c;
+    --info: #2563eb;
+    --income-soft: #f0fdf4;
+    --expense-soft: #fef2f2;
+    --info-soft: #eff6ff;
+    /* Paper */
+    --page: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

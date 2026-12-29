@@ -23,7 +23,7 @@ export interface CategorySpend {
 
 const toCents = (amount: number | string) => Math.round((Number(amount) || 0) * 100);
 
-function buildSeries(transactions: DashboardTransaction[], keys: string[]): CashflowPoint[] {
+export function buildSeries(transactions: DashboardTransaction[], keys: string[]): CashflowPoint[] {
     const points = new Map(keys.map((key) => [key, { key, income: 0, expense: 0 }]));
     const keyLength = keys[0]?.length ?? 10;
 
@@ -35,7 +35,7 @@ function buildSeries(transactions: DashboardTransaction[], keys: string[]): Cash
     return [...points.values()].map((p) => ({ ...p, income: p.income / 100, expense: p.expense / 100 }));
 }
 
-function getTotals(transactions: DashboardTransaction[]) {
+export function getTotals(transactions: DashboardTransaction[]) {
     let income = 0;
     let expense = 0;
     for (const tx of transactions) {
@@ -46,7 +46,7 @@ function getTotals(transactions: DashboardTransaction[]) {
 }
 
 /** Percent change, or null when there is nothing to compare with. */
-function getChange(current: number, previous: number): number | null {
+export function getChange(current: number, previous: number): number | null {
     return previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100;
 }
 

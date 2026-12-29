@@ -75,6 +75,7 @@ export function CashflowChart({ data, formatLabel, labels }: CashflowChartProps)
                 <svg
                     width={width}
                     height={height}
+                    viewBox={`0 0 ${width} ${height}`}
                     role="img"
                     aria-label={`${labels.income} ${formatCurrency(data.reduce((s, p) => s + p.income, 0))}, ${labels.expense} ${formatCurrency(data.reduce((s, p) => s + p.expense, 0))}`}
                     onPointerMove={(e) => moveTo(e.clientX, e.currentTarget)}
@@ -83,7 +84,7 @@ export function CashflowChart({ data, formatLabel, labels }: CashflowChartProps)
                         // A tap keeps the tooltip open on touch screens
                         if (e.pointerType === 'mouse') setActive(null);
                     }}
-                    className="absolute inset-0 touch-pan-y"
+                    className="absolute inset-0 touch-pan-y print:w-full print:h-full"
                 >
                     {Array.from({ length: TICKS + 1 }, (_, i) => {
                         const y = baseline - (i / TICKS) * plotHeight;

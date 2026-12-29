@@ -7,7 +7,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Calendar, Icons, MenuOption, Popover, SearchMenu } from '@/components/ui';
+import { Icons, MenuOption, Popover, RangeCalendar, SearchMenu } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import type { Category } from '@/hooks/useCategories';
 import type { TransactionFilters } from '@/hooks/useTransactions';
@@ -137,10 +137,8 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
 }
 
 function PeriodPanel({ filters, onChange, close }: Pick<FilterBarProps, 'filters' | 'onChange'> & { close: () => void }) {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const [isCustom, setIsCustom] = useState(filters.period === 'custom');
-    const [start, setStart] = useState(filters.period === 'custom' ? filters.startDate : undefined);
-    const [end, setEnd] = useState(filters.period === 'custom' ? filters.endDate : undefined);
 
     if (!isCustom) {
         return (
@@ -169,42 +167,16 @@ function PeriodPanel({ filters, onChange, close }: Pick<FilterBarProps, 'filters
         );
     }
 
-    const selectDay = (day: string) => {
-        if (!start || end) {
-            setStart(day);
-            setEnd(undefined);
-        } else if (day < start) {
-            setStart(day);
-            setEnd(start);
-        } else {
-            setEnd(day);
-        }
-    };
-
-    const format = (day: string) => formatDate(day, locale, { day: 'numeric', month: 'short', year: 'numeric' });
-
+    const isCurrent = filters.period === 'custom';
     return (
-        <div className="p-3">
-            <div className="flex items-center gap-1 mb-2">
-                <button type="button" onClick={() => setIsCustom(false)} className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors" aria-label={t('period.label')}>
-                    <Icons.ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-sm font-medium text-ink" aria-live="polite">
-                    {!start ? t('period.pickStart') : !end ? t('period.pickEnd') : `${format(start)} – ${format(end)}`}
-                </span>
-            </div>
-            <Calendar start={start} end={end} onSelect={selectDay} />
-            <button
-                type="button"
-                disabled={!start || !end}
-                onClick={() => {
-                    onChange({ period: 'custom', startDate: start, endDate: end });
-                    close();
-                }}
-                className="mt-3 w-full h-11 rounded-xl bg-brand text-on-brand font-semibold text-sm hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-                {t('period.apply')}
-            </button>
-        </div>
+        <RangeCalendar
+            start={isCurrent ? filters.startDate : undefined}
+            end={isCurrent ? filters.endDate : undefined}
+            onBack={() => setIsCustom(false)}
+            onApply={(startDate, endDate) => {
+                onChange({ period: 'custom', startDate, endDate });
+                close();
+            }}
+        />
     );
 }

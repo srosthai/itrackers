@@ -15,6 +15,7 @@ export const config = {
         // Protected routes
         '/dashboard/:path*',
         '/transactions/:path*',
+        '/report/:path*',
         '/categories/:path*',
         '/settings/:path*',
         '/profile/:path*',
@@ -32,7 +33,7 @@ export function middleware(request: NextRequest) {
         || request.cookies.get('__Secure-authjs.session-token')?.value;
 
     // Protected routes
-    const protectedPaths = ['/dashboard', '/transactions', '/categories', '/settings', '/profile'];
+    const protectedPaths = ['/dashboard', '/transactions', '/report', '/categories', '/settings', '/profile'];
     const isProtectedRoute = protectedPaths.some((path) => pathname.startsWith(path));
 
     // Auth routes (login, register)

@@ -12,3 +12,4 @@ export * from './PreferenceToggles';
 export * from './FilePicker';
 export * from './LoadError';
 export * from './Popover';
+export * from './RangeCalendar';
