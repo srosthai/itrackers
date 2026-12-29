@@ -5,62 +5,71 @@
 import { Icons } from './Icons';
 import { useLanguage, useTheme } from '@/components/providers';
 
-interface SegmentedProps<T extends string> {
+interface SwitchRowProps {
     label: string;
-    value: T;
-    options: { value: T; label: string; icon?: React.ReactNode }[];
-    onChange: (value: T) => void;
+    /** What "on" means, for screen readers. Defaults to the label. */
+    ariaLabel?: string;
+    icon: React.ReactNode;
+    /** Shown inside the switch, on the left and right */
+    off: React.ReactNode;
+    on: React.ReactNode;
+    isOn: boolean;
+    onChange: (isOn: boolean) => void;
+    /** Smaller row for the sidebar */
+    isCompact?: boolean;
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
+function SwitchRow({ label, ariaLabel, icon, off, on, isOn, onChange, isCompact = false }: SwitchRowProps) {
+    const side = 'relative flex-1 flex items-center justify-center transition-colors';
     return (
-        <div role="group" aria-label={label} className="flex gap-1 p-1 rounded-xl bg-surface border border-line">
-            {options.map((option) => (
-                <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={value === option.value}
-                    onClick={() => onChange(option.value)}
-                    className={`flex-1 min-h-10 lg:min-h-8 px-2 flex items-center justify-center gap-1.5 rounded-lg text-sm lg:text-xs font-medium transition-colors ${value === option.value
-                        ? 'bg-card text-accent shadow-sm ring-1 ring-line-strong'
-                        : 'text-muted hover:text-ink'
-                        }`}
-                >
-                    {option.icon}
-                    {option.label}
-                </button>
-            ))}
-        </div>
+        <button
+            type="button"
+            role="switch"
+            aria-checked={isOn}
+            aria-label={ariaLabel ?? label}
+            onClick={() => onChange(!isOn)}
+            className={`w-full flex items-center gap-3 text-sm font-medium text-left transition-colors focus-visible:-outline-offset-2 ${isCompact ? 'px-3 min-h-11 rounded-xl text-muted hover:bg-surface hover:text-ink' : 'px-4 min-h-14 text-ink hover:bg-surface'}`}
+        >
+            <span className="shrink-0 text-muted">{icon}</span>
+            <span className="flex-1 min-w-0">{label}</span>
+            <span aria-hidden="true" className="relative flex w-18 h-8 shrink-0 p-0.5 rounded-full bg-surface-hover ring-1 ring-inset ring-line-strong text-xs font-semibold">
+                <span className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-brand shadow-sm transition-transform duration-200 motion-reduce:transition-none ${isOn ? 'translate-x-full' : ''}`} />
+                <span className={`${side} ${isOn ? 'text-muted' : 'text-on-brand'}`}>{off}</span>
+                <span className={`${side} ${isOn ? 'text-on-brand' : 'text-muted'}`}>{on}</span>
+            </span>
+        </button>
     );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ isCompact }: { isCompact?: boolean }) {
     const { theme, setTheme } = useTheme();
     const { t } = useLanguage();
+    const isDark = theme === 'dark';
     return (
-        <Segmented
-            label={t('profile.appearance')}
-            value={theme}
-            onChange={setTheme}
-            options={[
-                { value: 'light', label: t('profile.lightMode'), icon: <Icons.Sun className="w-4 h-4" /> },
-                { value: 'dark', label: t('profile.darkMode'), icon: <Icons.Moon className="w-4 h-4" /> },
-            ]}
+        <SwitchRow
+            label={t('profile.darkMode')}
+            icon={isDark ? <Icons.Moon className="w-5 h-5" /> : <Icons.Sun className="w-5 h-5" />}
+            off={<Icons.Sun className="w-4 h-4" />}
+            on={<Icons.Moon className="w-4 h-4" />}
+            isOn={isDark}
+            onChange={(isOn) => setTheme(isOn ? 'dark' : 'light')}
+            isCompact={isCompact}
         />
     );
 }
 
-export function LanguageToggle() {
+export function LanguageToggle({ isCompact }: { isCompact?: boolean }) {
     const { language, setLanguage, t } = useLanguage();
     return (
-        <Segmented
+        <SwitchRow
             label={t('profile.language')}
-            value={language}
-            onChange={setLanguage}
-            options={[
-                { value: 'en', label: 'English' },
-                { value: 'km', label: 'ខ្មែរ' },
-            ]}
+            ariaLabel={`${t('profile.language')}: ភាសាខ្មែរ (Khmer)`}
+            icon={<Icons.Globe className="w-5 h-5" />}
+            off="EN"
+            on="ខ្មែរ"
+            isOn={language === 'km'}
+            onChange={(isOn) => setLanguage(isOn ? 'km' : 'en')}
+            isCompact={isCompact}
         />
     );
 }

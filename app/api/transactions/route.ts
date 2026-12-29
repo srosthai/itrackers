@@ -53,7 +53,8 @@ export async function GET(request: NextRequest) {
             userId: session.user.id,
         });
 
-        let filtered = allTransactions;
+        // A row without a date (edited by hand in the sheet) can't be placed in any list
+        let filtered = allTransactions.filter(t => t.date);
 
         if (categoryId) filtered = filtered.filter(t => t.categoryId === categoryId);
         if (type) filtered = filtered.filter(t => t.type === type);

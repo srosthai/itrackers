@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { buildDashboard } from '@/lib/dashboard';
+import { buildDashboard, type CategoryTotal } from '@/lib/dashboard';
 import { isISODate, toISODate } from '@/lib/date';
 import { getAllRows, getRowsWhere, SHEETS } from '@/lib/sheets';
 
@@ -56,18 +56,21 @@ export async function GET(request: NextRequest) {
         const names = new Map(
             categories.filter((c) => c.userId === userId || c.userId === 'global').map((c) => [c.categoryId, c.name]),
         );
-        const { stats, cashflow, spendByCategory } = buildDashboard(
+        const { stats, cashflow, spendByCategory, incomeByCategory } = buildDashboard(
             // Deleted categories are counted together as uncategorized
             transactions.map((tx) => ({ ...tx, categoryId: names.has(tx.categoryId) ? tx.categoryId : '' })),
             month,
             today,
         );
 
+        const addName = (c: CategoryTotal) => ({ ...c, name: names.get(c.categoryId) ?? null });
+
         return NextResponse.json({
             month,
             stats,
             cashflow,
-            spendByCategory: spendByCategory.map((c) => ({ ...c, name: names.get(c.categoryId) ?? null })),
+            spendByCategory: spendByCategory.map(addName),
+            incomeByCategory: incomeByCategory.map(addName),
             recentTransactions: transactions
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .slice(0, RECENT_LIMIT)

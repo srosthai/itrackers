@@ -45,8 +45,8 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
         : t(filters.period ? `period.${filters.period}` : 'period.label');
 
     return (
-        <div className="space-y-3 px-4 pb-4 border-b border-line">
-            <div className="relative">
+        <div className="flex flex-col lg:flex-row gap-3">
+            <div className="relative lg:flex-1 lg:min-w-56">
                 <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-subtle" />
                 <input
                     type="search"
@@ -58,7 +58,7 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
                 />
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 min-w-0 py-1 -my-1 lg:-mx-1 lg:px-1">
                 {hasFilters && (
                     <button
                         type="button"
@@ -107,7 +107,6 @@ export function TransactionFilterBar({ filters, onChange, categories }: FilterBa
                                         isSearchOnly: true,
                                     })),
                                 ]),
-                                { key: UNCATEGORIZED, label: t('common.uncategorized'), isSelected: isUncategorized, onSelect: () => selectCategory(close, UNCATEGORIZED) },
                             ]}
                         />
                     )}

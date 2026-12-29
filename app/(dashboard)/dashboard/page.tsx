@@ -9,6 +9,7 @@ import {
     CategoryDonut,
     FloatingActionButton,
     MobileHeader,
+    Page,
     RecentTransactions,
     StatCard,
 } from '@/components/dashboard';
@@ -44,6 +45,11 @@ export default function DashboardPage() {
         { value: 'year', label: month.slice(0, 4) },
     ];
 
+    const donuts = data ? [
+        { type: 'income', title: t('dashboard.incomeByCategory'), totals: data.incomeByCategory, totalLabel: t('dashboard.income'), emptyLabel: t('dashboard.noIncome') },
+        { type: 'expense', title: t('dashboard.spendByCategory'), totals: data.spendByCategory, totalLabel: t('dashboard.expense'), emptyLabel: t('dashboard.noSpending') },
+    ] : [];
+
     const stats = data?.stats;
     const comparison = (change: number | null) => (change === null ? t('dashboard.noComparison') : t('dashboard.vsLastMonth'));
     const BalanceIcon = showBalance ? Icons.Eye : Icons.EyeOff;
@@ -51,11 +57,10 @@ export default function DashboardPage() {
 
     return (
         <div className="min-h-dvh">
-            <div className="lg:hidden"><MobileHeader /></div>
-
-            <div className="max-w-7xl mx-auto px-4 lg:px-6 pb-28 lg:pt-6">
-                <div className="flex items-center justify-between gap-3 mb-4 lg:mb-6">
-                    <h1 className="text-xl lg:text-2xl font-bold text-ink">{t('dashboard.title')}</h1>
+            <Page
+                title={t('dashboard.title')}
+                mobileHeader={<MobileHeader />}
+                actions={
                     <div className="flex items-center gap-3">
                         <div className="flex items-center rounded-xl border border-line bg-card">
                             <button type="button" className={monthButton} onClick={() => changeMonth(addMonths(month, -1))} aria-label={t('calendar.previousMonth')}>
@@ -71,8 +76,8 @@ export default function DashboardPage() {
                             {t('transactions.addTransaction')}
                         </Link>
                     </div>
-                </div>
-
+                }
+            >
                 {hasError && !data ? <LoadError onRetry={retry} /> : !data || !stats ? <DashboardSkeleton /> : (
                     <div className="space-y-4 lg:space-y-6">
                         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
@@ -102,56 +107,58 @@ export default function DashboardPage() {
                             ))}
                         </div>
 
-                        <div className="grid xl:grid-cols-3 gap-4 lg:gap-6">
-                            <section className="xl:col-span-2 min-w-0 flex flex-col rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 4 } as React.CSSProperties}>
-                                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                                    <h2 className="font-semibold text-ink">{t('dashboard.cashflow')}</h2>
-                                    <div role="group" aria-label={t('period.label')} className="flex gap-1 p-1 rounded-lg bg-surface border border-line">
-                                        {periods.map((p) => (
-                                            <button
-                                                key={p.value}
-                                                type="button"
-                                                aria-pressed={period === p.value}
-                                                onClick={() => setPeriod(p.value)}
-                                                className={`px-3 h-8 text-xs font-medium rounded-md transition-colors ${period === p.value ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'}`}
-                                            >
-                                                {p.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex gap-4 mb-3 text-xs text-muted">
-                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brand" />{t('dashboard.income')}</span>
-                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-danger" />{t('dashboard.expense')}</span>
-                                </div>
-                                <CashflowChart
-                                    key={`${period}-${month}`}
-                                    data={data.cashflow[period]}
-                                    formatLabel={formatLabel}
-                                    labels={{ income: t('dashboard.income'), expense: t('dashboard.expense'), net: t('dashboard.net'), empty: t('chart.noData') }}
-                                />
-                            </section>
-
-                            <section className="min-w-0 rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 5 } as React.CSSProperties}>
-                                <h2 className="font-semibold text-ink mb-4">{t('dashboard.spendByCategory')}</h2>
-                                <CategoryDonut
-                                    slices={data.spendByCategory.map((c) => ({
-                                        name: c.name || t('common.uncategorized'),
-                                        amount: c.amount,
-                                        href: `/transactions?month=${month}&category=${encodeURIComponent(c.categoryId || UNCATEGORIZED)}&exact=1`,
-                                    }))}
-                                    otherHref={`/transactions?month=${month}`}
-                                    totalLabel={t('dashboard.expense')}
-                                    otherLabel={t('dashboard.other')}
-                                    emptyLabel={t('dashboard.noSpending')}
-                                />
-                            </section>
+                        <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
+                            {donuts.map((donut, i) => (
+                                <section key={donut.type} className="min-w-0 rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 4 + i } as React.CSSProperties}>
+                                    <h2 className="font-semibold text-ink mb-4">{donut.title}</h2>
+                                    <CategoryDonut
+                                        slices={donut.totals.map((c) => ({
+                                            name: c.name || t('common.uncategorized'),
+                                            amount: c.amount,
+                                            href: `/transactions?month=${month}&type=${donut.type}&category=${encodeURIComponent(c.categoryId || UNCATEGORIZED)}&exact=1`,
+                                        }))}
+                                        totalLabel={donut.totalLabel}
+                                        otherLabel={t('dashboard.other')}
+                                        otherHref={`/transactions?month=${month}&type=${donut.type}`}
+                                        emptyLabel={donut.emptyLabel}
+                                    />
+                                </section>
+                            ))}
                         </div>
+
+                        <section className="min-w-0 flex flex-col rounded-2xl bg-card border border-line p-4 sm:p-5 animate-list-in" style={{ '--i': 6 } as React.CSSProperties}>
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                <h2 className="font-semibold text-ink">{t('dashboard.cashflow')}</h2>
+                                <div role="group" aria-label={t('period.label')} className="flex gap-1 p-1 rounded-lg bg-surface border border-line">
+                                    {periods.map((p) => (
+                                        <button
+                                            key={p.value}
+                                            type="button"
+                                            aria-pressed={period === p.value}
+                                            onClick={() => setPeriod(p.value)}
+                                            className={`px-3 h-8 text-xs font-medium rounded-md transition-colors ${period === p.value ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'}`}
+                                        >
+                                            {p.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex gap-4 mb-3 text-xs text-muted">
+                                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brand" />{t('dashboard.income')}</span>
+                                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-danger" />{t('dashboard.expense')}</span>
+                            </div>
+                            <CashflowChart
+                                key={`${period}-${month}`}
+                                data={data.cashflow[period]}
+                                formatLabel={formatLabel}
+                                labels={{ income: t('dashboard.income'), expense: t('dashboard.expense'), net: t('dashboard.net'), empty: t('chart.noData') }}
+                            />
+                        </section>
 
                         <RecentTransactions transactions={data.recentTransactions} />
                     </div>
                 )}
-            </div>
+            </Page>
 
             <FloatingActionButton />
             <BottomNavigation />
@@ -165,10 +172,11 @@ function DashboardSkeleton() {
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
                 {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 sm:h-36 rounded-2xl bg-surface" />)}
             </div>
-            <div className="grid xl:grid-cols-3 gap-4 lg:gap-6">
-                <div className="xl:col-span-2 h-96 rounded-2xl bg-surface" />
-                <div className="h-96 rounded-2xl bg-surface" />
+            <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
+                <div className="h-72 rounded-2xl bg-surface" />
+                <div className="h-72 rounded-2xl bg-surface" />
             </div>
+            <div className="h-96 rounded-2xl bg-surface" />
             <div className="h-72 rounded-2xl bg-surface" />
         </div>
     );

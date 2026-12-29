@@ -9,3 +9,4 @@ export { RecentTransactions } from './RecentTransactions';
 export { MobileHeader } from './MobileHeader';
 export { BottomNavigation } from './BottomNavigation';
 export { FloatingActionButton } from './FloatingActionButton';
+export { Page } from './Page';

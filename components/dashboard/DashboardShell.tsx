@@ -50,10 +50,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     })}
                 </nav>
 
-                <div className="px-4 py-4 space-y-2 border-t border-line">
-                    <ThemeToggle />
-                    <LanguageToggle />
-                    <Link href="/profile" className="flex items-center gap-3 px-3 py-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors">
+                <div className="px-4 py-4 space-y-1 border-t border-line">
+                    <ThemeToggle isCompact />
+                    <LanguageToggle isCompact />
+                    <Link href="/profile" className="flex items-center gap-3 mt-2 px-3 py-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors">
                         <Avatar name={session?.user?.name} image={session?.user?.image} />
                         <span className="flex-1 min-w-0">
                             <span className="block text-sm font-medium text-ink truncate">{session?.user?.name || 'User'}</span>

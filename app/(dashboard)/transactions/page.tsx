@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useTransactions, useCategories, Transaction } from '@/hooks';
 import { TransactionFilterBar, TransactionItem, TransactionModal, TransactionsSkeleton, TransactionSummary } from '@/components/transactions';
 import { Icons, ConfirmModal, LoadError } from '@/components/ui';
-import { BottomNavigation, FloatingActionButton } from '@/components/dashboard';
+import { BottomNavigation, FloatingActionButton, Page } from '@/components/dashboard';
 import { useLanguage } from '@/components/providers';
 import { addDays, daysInMonth, formatDate, isISODate, toISODate } from '@/lib/date';
 import { filterTransactions } from '@/lib/transaction-filter';
@@ -45,7 +45,7 @@ function TransactionsContent() {
     const [deleteError, setDeleteError] = useState('');
     const [defaultType, setDefaultType] = useState<'expense' | 'income'>('expense');
 
-    // Links can open the add form, or show one month's spending (from the dashboard chart)
+    // Links can open the add form, or show one month's income or spending (from the dashboard charts)
     useEffect(() => {
         const action = searchParams.get('action');
         const type = searchParams.get('type');
@@ -65,7 +65,7 @@ function TransactionsContent() {
                 period: 'custom',
                 startDate: `${month}-01`,
                 endDate: `${month}-${daysInMonth(month!)}`,
-                type: 'expense',
+                type: type === 'income' ? 'income' : 'expense',
                 categoryId: searchParams.get('category') || undefined,
                 isExactCategory: searchParams.has('exact'),
             });
@@ -103,43 +103,41 @@ function TransactionsContent() {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-page flex flex-col">
-            {/* Header */}
-            <div className="sticky top-0 z-20 bg-page/95 backdrop-blur pt-[env(safe-area-inset-top)]">
-                <div className="flex items-center justify-between p-4">
-                    <h1 className="text-xl font-bold text-ink">{t('transactions.title')}</h1>
+        <div className="min-h-dvh">
+            <Page
+                title={t('transactions.title')}
+                actions={
                     <button
                         type="button"
                         onClick={handleAdd}
-                        className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors"
+                        className="hidden lg:flex items-center gap-2 h-11 px-5 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors"
                     >
                         <Icons.Plus className="w-4 h-4" />
                         {t('transactions.addTransaction')}
                     </button>
-                </div>
-
-                <TransactionFilterBar
-                    filters={filters}
-                    onChange={(changes) => setFilters((prev) => ({ ...prev, ...changes }))}
-                    categories={categoriesWithSubs}
-                />
-            </div>
-
-            <div className="flex-1 px-1.5 sm:px-2 pb-28 lg:pb-8">
+                }
+                toolbar={
+                    <TransactionFilterBar
+                        filters={filters}
+                        onChange={(changes) => setFilters((prev) => ({ ...prev, ...changes }))}
+                        categories={categoriesWithSubs}
+                    />
+                }
+            >
                 {isLoading || (filters.categoryId && isLoadingCategories) ? (
                     <TransactionsSkeleton />
                 ) : error ? (
                     <LoadError onRetry={refresh} />
                 ) : shownTransactions.length > 0 ? (
-                    <>
+                    <div className="space-y-4 lg:space-y-6">
                         <TransactionSummary transactions={shownTransactions} />
-                        <div className="space-y-4 sm:space-y-6 pt-3 sm:pt-4">
+                        <div className="rounded-2xl bg-card border border-line overflow-hidden">
                             {[...transactionsByDay].map(([day, txs], groupIndex) => (
                                 <div key={day} className="animate-list-in" style={{ '--i': groupIndex } as React.CSSProperties}>
-                                    <h3 className="px-4 sm:px-6 py-1.5 sm:py-2 text-[11px] font-bold text-subtle uppercase tracking-widest">
+                                    <h2 className="px-4 sm:px-5 py-2 bg-surface text-xs font-semibold text-muted">
                                         {getDayLabel(day)}
-                                    </h3>
-                                    <div className="space-y-0.5 sm:space-y-1">
+                                    </h2>
+                                    <div className="divide-y divide-line">
                                         {txs.map(tx => (
                                             <TransactionItem
                                                 key={tx.transactionId}
@@ -158,7 +156,7 @@ function TransactionsContent() {
                                 </div>
                             ))}
                         </div>
-                    </>
+                    </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-center px-4">
                         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-surface flex items-center justify-center mb-3 sm:mb-4">
@@ -174,7 +172,7 @@ function TransactionsContent() {
                         </button>
                     </div>
                 )}
-            </div>
+            </Page>
 
             {isModalOpen && <TransactionModal
                 key={editingTx?.transactionId ?? 'new'}
@@ -224,8 +222,9 @@ function TransactionsContent() {
 }
 
 export default function TransactionsPage() {
+    const { t } = useLanguage();
     return (
-        <Suspense fallback={<TransactionsSkeleton />}>
+        <Suspense fallback={<Page title={t('transactions.title')}><TransactionsSkeleton /></Page>}>
             <TransactionsContent />
         </Suspense>
     );

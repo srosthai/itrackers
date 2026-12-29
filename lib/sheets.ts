@@ -5,6 +5,7 @@
 // acting as a database for the Budget Tracker app.
 // =====================================================
 
+import { cleanSheetAmount } from './transaction-input';
 import { google, sheets_v4 } from 'googleapis';
 
 // Sheet names matching CLAUDE.md
@@ -80,7 +81,10 @@ function getSpreadsheetId(): string {
  */
 function toCell(column: string, value: unknown): string | number {
     if (value === null || value === undefined || value === '') return '';
-    if (column === 'amount' && Number.isFinite(Number(value))) return Number(value);
+    if (column === 'amount') {
+        const amount = cleanSheetAmount(value);
+        if (amount !== '' && Number.isFinite(Number(amount))) return Number(amount);
+    }
     if (Array.isArray(value)) return value.join(',');
     return String(value);
 }
@@ -112,7 +116,8 @@ export async function getAllRows<T extends Record<string, unknown>>(
     return dataRows.map((row) => {
         const obj: Record<string, unknown> = {};
         headers.forEach((header, index) => {
-            obj[header] = row[index] ?? null;
+            const value = row[index] ?? null;
+            obj[header] = header === 'amount' ? cleanSheetAmount(value) : value;
         });
         return obj as T;
     });

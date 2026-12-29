@@ -145,12 +145,12 @@ export function CategoryListItem({ category, index = 0, onEdit, onDelete }: Cate
     };
 
     return (
-        <div className={`rounded-xl animate-list-in relative ${openMenuId ? 'z-10' : ''}`} style={{ '--i': index } as React.CSSProperties}>
+        <div className={`first:rounded-t-2xl last:rounded-b-2xl animate-list-in relative ${openMenuId ? 'z-10' : ''}`} style={{ '--i': index } as React.CSSProperties}>
             {/* Parent Category */}
             <div
-                className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-surface border border-line-strong rounded-xl transition-all touch-manipulation ${
-                    hasSubcategories ? 'cursor-pointer hover:bg-surface-hover active:bg-surface-hover' : ''
-                } ${isExpanded && hasSubcategories ? 'rounded-b-none border-b-0' : ''}`}
+                className={`flex items-center gap-2.5 sm:gap-3 p-3 sm:px-5 rounded-[inherit] transition-colors touch-manipulation ${
+                    hasSubcategories ? 'cursor-pointer hover:bg-surface/50 active:bg-surface/50' : ''
+                } ${isExpanded && hasSubcategories ? 'rounded-b-none' : ''}`}
                 onClick={() => hasSubcategories && setIsExpanded(!isExpanded)}
             >
                 {/* Icon */}
@@ -167,7 +167,7 @@ export function CategoryListItem({ category, index = 0, onEdit, onDelete }: Cate
                     <div className="flex items-center gap-2 text-[10px] sm:text-xs text-subtle">
                         {hasSubcategories && (
                             <span>
-                                {subcategoryCount} {subcategoryCount === 1 ? 'subcategory' : 'subcategories'}
+                                {subcategoryCount} {t(subcategoryCount === 1 ? 'categories.oneSub' : 'categories.manySubs')}
                             </span>
                         )}
                     </div>
@@ -185,24 +185,33 @@ export function CategoryListItem({ category, index = 0, onEdit, onDelete }: Cate
                     {renderMenu(category)}
 
                     {hasSubcategories && (
-                        <div className="p-1.5 sm:p-2 text-subtle">
+                        <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-label={`${category.name}: ${t('categories.manySubs')}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setIsExpanded(!isExpanded);
+                            }}
+                            className="p-1.5 sm:p-2 rounded-lg text-subtle hover:text-ink transition-colors"
+                        >
                             <Icons.ChevronDown
                                 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${
                                     isExpanded ? 'rotate-180' : ''
                                 }`}
                             />
-                        </div>
+                        </button>
                     )}
                 </div>
             </div>
 
             {/* Subcategories */}
             {isExpanded && hasSubcategories && (
-                <div className="bg-card border border-t-0 border-line-strong rounded-b-xl animate-fade-in">
+                <div className="border-t border-line rounded-b-[inherit] animate-fade-in">
                     {category.subcategories!.map((sub, subIndex) => (
                         <div
                             key={sub.categoryId}
-                            className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3 py-2 sm:py-2.5 hover:bg-surface/50 active:bg-surface/50 transition-colors touch-manipulation ${
+                            className={`flex items-center gap-2.5 sm:gap-3 px-3 sm:px-5 py-2 sm:py-2.5 last:rounded-b-[inherit] hover:bg-surface/50 active:bg-surface/50 transition-colors touch-manipulation ${
                                 subIndex !== category.subcategories!.length - 1 ? 'border-b border-line-strong/50' : ''
                             }`}
                         >

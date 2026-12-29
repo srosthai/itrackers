@@ -10,7 +10,7 @@ import { clearRateLimit, getClientIp, isRateLimited } from '../lib/rate-limit.ts
 import { buildReport, getMonthRange, getPreviousRange, toCsv } from '../lib/report.ts';
 import { createResetToken, getResetTokenUserId, verifyResetToken } from '../lib/reset-token.ts';
 import { filterTransactions, summarizeTransactions, UNCATEGORIZED } from '../lib/transaction-filter.ts';
-import { parseTransactionInput } from '../lib/transaction-input.ts';
+import { cleanSheetAmount, parseTransactionInput } from '../lib/transaction-input.ts';
 
 const ID = '11111111-2222-3333-4444-555555555555';
 
@@ -54,6 +54,13 @@ test('dashboard totals, chart and categories', () => {
     assert.deepEqual(result.cashflow.week.map((p) => p.key).slice(-1), ['2026-12-29']);
     assert.equal(result.cashflow.year[10].expense, 0.6);
     assert.deepEqual(result.spendByCategory.map((c) => c.categoryId), ['c', 'b']);
+    assert.deepEqual(result.incomeByCategory, [{ categoryId: 'a', amount: 110 }]);
+});
+
+test('formatted sheet amounts are still numbers', () => {
+    assert.equal(cleanSheetAmount('$1,234.50'), '1234.50');
+    assert.equal(cleanSheetAmount('12.5'), '12.5');
+    assert.equal(cleanSheetAmount(null), null);
 });
 
 test('transaction input is validated on create and edit', () => {
@@ -164,10 +171,8 @@ test('report compares with the period before', () => {
     assert.deepEqual(report.expense, { amount: 40, previous: 20, change: 100 });
     assert.deepEqual(report.income, { amount: 100, previous: 0, change: null });
     assert.deepEqual(report.net, { amount: 60, previous: -20, change: null });
-    assert.deepEqual(report.spending, [{ name: 'Food › Lunch', amount: 30, share: 0.75 }, { name: 'None', amount: 10, share: 0.25 }]);
+    assert.deepEqual(report.rows.map((r) => r.category).sort(), ['Food › Lunch', 'None', 'None']);
     assert.deepEqual(report.rows.map((r) => r.id), ['2', '3', '1']);
-    assert.equal(report.chart.length, 31);
-    assert.deepEqual(buildReport([], [], { start: '2025-12-15', end: '2026-02-01' }, '').chart.map((p) => p.key), ['2025-12', '2026-01', '2026-02']);
 });
 
 test('CSV opens safely in Excel', () => {

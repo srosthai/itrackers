@@ -61,55 +61,57 @@ export function CategoryDonut({ slices, totalLabel, otherLabel, otherHref, empty
     const dim = (i: number) => (activeIndex === null || activeIndex === i ? '' : 'opacity-35');
 
     return (
-        <div className="flex flex-col sm:flex-row xl:flex-col items-center gap-5" onPointerLeave={() => setActiveIndex(null)}>
-            <div className="relative w-44 h-44 shrink-0">
-                {/* Mouse and touch shortcut; the list below has the same links for keyboards and screen readers */}
-                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
-                    {arcs.map((arc, i) => (
-                        <path
-                            key={i}
-                            d={arcPath(arc.offset, Math.max(0.002, arc.share - (arcs.length > 1 ? GAP : 0)))}
-                            fill="none"
-                            stroke={COLORS[i]}
-                            strokeWidth="11"
-                            className={`transition-opacity ${arc.href ? 'cursor-pointer' : ''} ${dim(i)}`}
-                            onPointerEnter={() => setActiveIndex(i)}
-                            onClick={() => arc.href && router.push(arc.href)}
-                        />
-                    ))}
-                </svg>
-                <div className="absolute inset-0 px-8 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="max-w-full truncate text-xs text-subtle">{active?.name ?? totalLabel}</span>
-                    <span className="text-lg font-bold text-ink tabular-nums">{formatCurrency(active?.amount ?? total)}</span>
+        <div className="@container" onPointerLeave={() => setActiveIndex(null)}>
+            <div className="flex flex-col @sm:flex-row items-center gap-5 @sm:gap-6">
+                <div className="relative w-44 h-44 shrink-0">
+                    {/* Mouse and touch shortcut; the list below has the same links for keyboards and screen readers */}
+                    <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
+                        {arcs.map((arc, i) => (
+                            <path
+                                key={i}
+                                d={arcPath(arc.offset, Math.max(0.002, arc.share - (arcs.length > 1 ? GAP : 0)))}
+                                fill="none"
+                                stroke={COLORS[i]}
+                                strokeWidth="11"
+                                className={`transition-opacity ${arc.href ? 'cursor-pointer' : ''} ${dim(i)}`}
+                                onPointerEnter={() => setActiveIndex(i)}
+                                onClick={() => arc.href && router.push(arc.href)}
+                            />
+                        ))}
+                    </svg>
+                    <div className="absolute inset-0 px-8 flex flex-col items-center justify-center pointer-events-none">
+                        <span className="max-w-full truncate text-xs text-subtle">{active?.name ?? totalLabel}</span>
+                        <span className="text-lg font-bold text-ink tabular-nums">{formatCurrency(active?.amount ?? total)}</span>
+                    </div>
                 </div>
+                <ul className="w-full min-w-0">
+                    {arcs.map((arc, i) => {
+                        const content = (
+                            <>
+                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
+                                <span className="flex-1 min-w-0 truncate text-soft">{arc.name}</span>
+                                <span className="text-xs text-subtle tabular-nums">{Math.round(arc.share * 100)}%</span>
+                                <span className="font-medium text-ink tabular-nums">{formatCurrency(arc.amount)}</span>
+                            </>
+                        );
+                        return (
+                            <li key={i} onPointerEnter={() => setActiveIndex(i)}>
+                                {arc.href ? (
+                                    <Link
+                                        href={arc.href}
+                                        onFocus={() => setActiveIndex(i)}
+                                        onBlur={() => setActiveIndex(null)}
+                                        className="flex items-center gap-2.5 -mx-2 px-2 min-h-10 rounded-lg text-sm hover:bg-surface transition-colors"
+                                    >
+                                        {content}
+                                        <Icons.ChevronRight className="w-4 h-4 text-subtle" />
+                                    </Link>
+                                ) : <span className="flex items-center gap-2.5 py-1.5 text-sm">{content}</span>}
+                            </li>
+                        );
+                    })}
+                </ul>
             </div>
-            <ul className="w-full">
-                {arcs.map((arc, i) => {
-                    const content = (
-                        <>
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
-                            <span className="flex-1 min-w-0 truncate text-soft">{arc.name}</span>
-                            <span className="text-xs text-subtle tabular-nums">{Math.round(arc.share * 100)}%</span>
-                            <span className="font-medium text-ink tabular-nums">{formatCurrency(arc.amount)}</span>
-                        </>
-                    );
-                    return (
-                        <li key={i} onPointerEnter={() => setActiveIndex(i)}>
-                            {arc.href ? (
-                                <Link
-                                    href={arc.href}
-                                    onFocus={() => setActiveIndex(i)}
-                                    onBlur={() => setActiveIndex(null)}
-                                    className="flex items-center gap-2.5 -mx-2 px-2 min-h-10 rounded-lg text-sm hover:bg-surface transition-colors"
-                                >
-                                    {content}
-                                    <Icons.ChevronRight className="w-4 h-4 text-subtle" />
-                                </Link>
-                            ) : <span className="flex items-center gap-2.5 py-1.5 text-sm">{content}</span>}
-                        </li>
-                    );
-                })}
-            </ul>
         </div>
     );
 }

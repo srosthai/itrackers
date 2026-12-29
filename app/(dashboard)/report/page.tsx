@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import { useCategories } from '@/hooks';
 import { useReport } from '@/hooks/useReport';
-import { BottomNavigation } from '@/components/dashboard';
+import { BottomNavigation, Page } from '@/components/dashboard';
 import { ReportPeriod, type ReportMode } from '@/components/report/ReportPeriod';
 import { ReportView } from '@/components/report/ReportView';
 import { Icons, LoadError } from '@/components/ui';
@@ -17,16 +17,18 @@ export default function ReportPage() {
     const { t, locale } = useLanguage();
     const { data: session } = useSession();
     const { transactions, hasError, retry } = useReport();
-    const { categories, isLoading: isLoadingCategories } = useCategories();
+    const { categories, isLoading: isLoadingCategories, error: categoriesError, refresh: refreshCategories } = useCategories();
     const [{ mode, range }, setPeriod] = useState<{ mode: ReportMode; range: DateRange }>(() => ({
         mode: 'month',
         range: getMonthRange(toISODate(new Date()).slice(0, 7)),
     }));
 
+    // Without category names, everything would be exported as uncategorized
+    const isMissingCategories = !!categoriesError && categories.length === 0;
     const uncategorized = t('common.uncategorized');
     const report = useMemo(
-        () => (transactions && !isLoadingCategories ? buildReport(transactions, categories, range, uncategorized) : null),
-        [transactions, categories, isLoadingCategories, range, uncategorized],
+        () => (transactions && !isLoadingCategories && !isMissingCategories ? buildReport(transactions, categories, range, uncategorized) : null),
+        [transactions, categories, isLoadingCategories, isMissingCategories, range, uncategorized],
     );
 
     const formatRange = ({ start, end }: DateRange) => {
@@ -80,26 +82,28 @@ export default function ReportPage() {
     const exportButton = 'flex-1 sm:flex-none h-11 px-5 flex items-center justify-center gap-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
     return (
-        <div className="min-h-dvh">
-            <div className="max-w-4xl mx-auto px-4 lg:px-6 pb-28 lg:pb-8 pt-[max(1rem,env(safe-area-inset-top))] lg:pt-6 print:p-0">
-                <div className="space-y-4 mb-4 print:hidden">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-xl lg:text-2xl font-bold text-ink">{t('report.title')}</h1>
-                        <div className="flex w-full sm:w-auto gap-2">
-                            <button type="button" onClick={downloadCsv} disabled={!hasRows} className={`${exportButton} border border-line-strong text-ink hover:bg-surface`}>
-                                <Icons.Download className="w-4 h-4" />
-                                {t('report.csv')}
-                            </button>
-                            <button type="button" onClick={() => window.print()} disabled={!hasRows} className={`${exportButton} bg-brand text-on-brand hover:bg-brand-hover`}>
-                                <Icons.Document className="w-4 h-4" />
-                                {t('report.pdf')}
-                            </button>
-                        </div>
+        <div className="min-h-dvh print:min-h-0">
+            <Page
+                title={t('report.title')}
+                actions={
+                    <div className="flex w-full sm:w-auto gap-2">
+                        <button type="button" onClick={downloadCsv} disabled={!hasRows} className={`${exportButton} border border-line-strong text-ink hover:bg-surface`}>
+                            <Icons.Download className="w-4 h-4" />
+                            {t('report.csv')}
+                        </button>
+                        <button type="button" onClick={() => window.print()} disabled={!hasRows} className={`${exportButton} bg-brand text-on-brand hover:bg-brand-hover`}>
+                            <Icons.Document className="w-4 h-4" />
+                            {t('report.pdf')}
+                        </button>
                     </div>
-                    <p className="text-xs text-subtle sm:text-right">{t('report.exportHint')}</p>
-                    <ReportPeriod mode={mode} range={range} label={label} onChange={(nextMode, nextRange) => setPeriod({ mode: nextMode, range: nextRange })} />
-                </div>
-
+                }
+                toolbar={
+                    <>
+                        <p className="text-xs text-subtle sm:text-right">{t('report.exportHint')}</p>
+                        <ReportPeriod mode={mode} range={range} label={label} onChange={(nextMode, nextRange) => setPeriod({ mode: nextMode, range: nextRange })} />
+                    </>
+                }
+            >
                 <header className="hidden print:flex items-end justify-between gap-6 mb-5 pb-4 border-b border-line-strong">
                     <div>
                         <Image src="/i-tracker.png" alt="I-Tracker" width={976} height={263} sizes="160px" className="h-9 w-auto mb-3" loading="eager" />
@@ -111,7 +115,14 @@ export default function ReportPage() {
                     </div>
                 </header>
 
-                {hasError && !transactions ? <LoadError onRetry={retry} /> : !report ? (
+                {(hasError && !transactions) || (isMissingCategories && !isLoadingCategories) ? (
+                    <LoadError
+                        onRetry={() => {
+                            if (hasError) retry();
+                            if (isMissingCategories) refreshCategories();
+                        }}
+                    />
+                ) : !report ? (
                     <div className="space-y-4 animate-pulse" aria-hidden="true">
                         <div className="grid sm:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-2xl bg-surface" />)}</div>
                         <div className="h-80 rounded-2xl bg-surface" />
@@ -125,7 +136,7 @@ export default function ReportPage() {
                         <p className="mt-1 text-sm text-muted">{t('report.emptyHint')}</p>
                     </div>
                 )}
-            </div>
+            </Page>
 
             <BottomNavigation />
         </div>

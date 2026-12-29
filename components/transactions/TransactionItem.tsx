@@ -78,10 +78,12 @@ export function TransactionItem({ href, note, categoryName, amount, type, date, 
         e.stopPropagation();
         if (!showMenu && buttonRef.current) {
             const rect = buttonRef.current.getBoundingClientRect();
-            // Position menu: Align right edge with button right edge, below button
+            // Position menu: Align right edge with button right edge, below button (above it on the last rows)
             const menuWidth = 140;
+            const menuHeight = 100;
+            const isNearBottom = rect.bottom + menuHeight > window.innerHeight;
             setCoords({
-                top: rect.bottom + 4,
+                top: isNearBottom ? rect.top - menuHeight + 4 : rect.bottom + 4,
                 left: rect.right - menuWidth,
             });
             setShowMenu(true);
@@ -114,7 +116,7 @@ export function TransactionItem({ href, note, categoryName, amount, type, date, 
     }
 
     return (
-        <div className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4 px-3 sm:px-4 hover:bg-surface/50 active:bg-surface/50 transition-colors rounded-xl mx-1.5 sm:mx-2 relative">
+        <div className="flex items-center gap-3 sm:gap-4 py-3 pl-4 pr-2 sm:pl-5 sm:pr-3 hover:bg-surface/50 active:bg-surface/50 transition-colors">
             <Link href={href} className="flex flex-1 min-w-0 items-center gap-3 sm:gap-4 text-left rounded-lg">
             {/* Icon */}
             <span className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${bgClass}`}>
@@ -162,6 +164,15 @@ export function TransactionItem({ href, note, categoryName, amount, type, date, 
             {/* Action Menu Portal */}
             {showMenu && typeof document !== 'undefined' && createPortal(
                 <div
+                    // The menu sits at the end of the page, so keyboard focus has to be moved into it
+                    ref={(el) => el?.querySelector('button')?.focus({ preventScroll: true })}
+                    onKeyDown={(e) => {
+                        if (e.key !== 'Escape' && e.key !== 'Tab') return;
+                        if (e.key === 'Tab' && !e.shiftKey && e.target === e.currentTarget.querySelector('button')) return;
+                        e.preventDefault();
+                        setShowMenu(false);
+                        buttonRef.current?.focus();
+                    }}
                     className="action-menu-portal fixed z-[9999] bg-surface border border-line-strong rounded-xl shadow-xl overflow-hidden min-w-[140px] animate-scale-up"
                     style={{
                         top: coords.top,

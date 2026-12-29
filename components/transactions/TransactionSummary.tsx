@@ -35,7 +35,7 @@ export function TransactionSummary({ transactions }: { transactions: Transaction
     ];
 
     return (
-        <section aria-label={t('summary.title')} className="grid grid-cols-2 xl:grid-cols-4 gap-3 px-2.5 sm:px-2 pt-4">
+        <section aria-label={t('summary.title')} className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
             {cards}
         </section>
     );

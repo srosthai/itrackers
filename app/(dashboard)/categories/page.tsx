@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Icons, ConfirmModal, LoadError } from '@/components/ui';
 import { useCategories, Category } from '@/hooks';
 import { CategoryListItem, CategoryModal } from '@/components/categories';
-import { BottomNavigation, FloatingActionButton } from '@/components/dashboard';
+import { BottomNavigation, FloatingActionButton, Page } from '@/components/dashboard';
 import { useLanguage } from '@/components/providers';
 
 type CategoryTab = 'expense' | 'income';
@@ -68,61 +68,53 @@ export default function CategoriesPage() {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-page flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sticky top-0 bg-page/95 backdrop-blur z-10">
-                <h1 className="text-xl font-bold text-ink">{t('categories.title')}</h1>
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors"
-                >
-                    <Icons.Plus className="w-4 h-4" />
-                    {t('categories.newCategory')}
-                </button>
-            </div>
-
-            <div className="flex-1 px-3 sm:px-4 pb-28 lg:pb-8">
-                {/* Tab Toggle */}
-                <div className="flex p-1 bg-surface rounded-xl mb-3 sm:mb-4 border border-line-strong">
+        <div className="min-h-dvh">
+            <Page
+                title={t('categories.title')}
+                actions={
                     <button
-                        onClick={() => setActiveTab('expense')}
-                        className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all touch-manipulation ${
-                            activeTab === 'expense'
-                                ? 'bg-danger/10 text-danger'
-                                : 'text-muted hover:text-ink active:text-ink'
-                        }`}
+                        type="button"
+                        onClick={handleAdd}
+                        className="hidden lg:flex items-center gap-2 h-11 px-5 rounded-xl bg-brand text-on-brand text-sm font-bold hover:bg-brand-hover transition-colors"
                     >
-                        <Icons.ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        {t('transactions.expense')}
+                        <Icons.Plus className="w-4 h-4" />
+                        {t('categories.newCategory')}
                     </button>
-                    <button
-                        onClick={() => setActiveTab('income')}
-                        className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all touch-manipulation ${
-                            activeTab === 'income'
-                                ? 'bg-brand/20 text-accent'
-                                : 'text-muted hover:text-ink active:text-ink'
-                        }`}
-                    >
-                        <Icons.ArrowDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        {t('transactions.income')}
-                    </button>
-                </div>
-
-                {/* Search */}
-                <div className="relative mb-3 sm:mb-4">
-                    <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-subtle" />
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('categories.search')}
-                        className="w-full h-10 sm:h-12 pl-9 sm:pl-10 pr-4 bg-surface text-ink rounded-xl border border-line-strong focus:border-brand focus:outline-none placeholder:text-subtle text-xs sm:text-sm transition-all shadow-inner"
-                    />
-                </div>
-
-                {/* Category List */}
-                <div className="space-y-2 sm:space-y-3">
+                }
+                toolbar={
+                    <div className="flex flex-col sm:flex-row gap-3">
+                        <div role="group" aria-label={t('filter.type')} className="flex gap-1 p-1 rounded-xl bg-surface border border-line">
+                            {(['expense', 'income'] as const).map((type) => (
+                                <button
+                                    key={type}
+                                    type="button"
+                                    aria-pressed={activeTab === type}
+                                    onClick={() => setActiveTab(type)}
+                                    className={`flex-1 sm:flex-none px-5 min-h-9 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeTab === type
+                                        ? 'bg-card text-accent shadow-sm ring-1 ring-line-strong'
+                                        : 'text-muted hover:text-ink'
+                                        }`}
+                                >
+                                    {t(`transactions.${type}`)}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="relative flex-1">
+                            <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-subtle" />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder={t('categories.search')}
+                                aria-label={t('categories.search')}
+                                className="w-full h-11 pl-10 pr-4 bg-surface text-ink rounded-xl border border-line-strong focus:border-brand focus:outline-none placeholder:text-subtle text-sm transition-colors"
+                            />
+                        </div>
+                    </div>
+                }
+            >
+                {/* Not overflow-hidden: the last row's menu opens past the edge */}
+                <div className="rounded-2xl bg-card border border-line divide-y divide-line">
                     {isLoading ? (
                         // Skeleton items while loading
                         Array.from({ length: 5 }).map((_, i) => (
@@ -147,9 +139,7 @@ export default function CategoriesPage() {
                             </div>
                             <p className="text-ink font-medium mb-1 text-sm sm:text-base">{t('categories.noCategories')}</p>
                             <p className="text-xs sm:text-sm text-subtle mb-3 sm:mb-4">
-                                {activeTab === 'expense'
-                                    ? 'Add expense categories to organize your spending'
-                                    : 'Add income categories to track your earnings'}
+                                {t('categories.emptyHint')}
                             </p>
                             <button
                                 onClick={handleAdd}
@@ -160,7 +150,7 @@ export default function CategoriesPage() {
                         </div>
                     )}
                 </div>
-            </div>
+            </Page>
 
             {/* Modals */}
             {isCatModalOpen && <CategoryModal
@@ -207,7 +197,7 @@ export default function CategoriesPage() {
 function CategoryItemSkeleton({ delay = 0 }: { delay?: number }) {
     return (
         <div
-            className="p-3 rounded-xl bg-surface border border-line-strong flex items-center gap-3"
+            className="p-3 sm:px-5 flex items-center gap-3"
             style={{ animationDelay: `${delay}ms` }}
         >
             {/* Icon */}

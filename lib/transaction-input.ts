@@ -20,6 +20,11 @@ export interface TransactionInput {
 
 type Result = { data: TransactionInput; error?: undefined } | { error: string; data?: undefined };
 
+/** Someone may format the sheet's amount column, so "$1,234.50" can come back instead of 1234.5. */
+export function cleanSheetAmount(value: unknown): unknown {
+    return typeof value === 'string' ? value.replace(/[^\d.-]/g, '') : value;
+}
+
 export function parseTransactionInput(body: unknown, { partial = false } = {}): Result {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Invalid request body' };
     const input = body as Record<string, unknown>;

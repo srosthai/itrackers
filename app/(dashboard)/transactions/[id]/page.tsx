@@ -7,7 +7,7 @@ import { useCategories } from '@/hooks';
 import { useTransaction } from '@/hooks/useTransaction';
 import { AttachmentGrid } from '@/components/transactions/AttachmentGrid';
 import { TransactionModal } from '@/components/transactions';
-import { BottomNavigation } from '@/components/dashboard';
+import { BottomNavigation, Page } from '@/components/dashboard';
 import { ConfirmModal, Icons, LoadError } from '@/components/ui';
 import { useLanguage } from '@/components/providers';
 import { formatDate, isISODate, toISODate } from '@/lib/date';
@@ -66,16 +66,7 @@ export default function TransactionDetailsPage() {
 
     return (
         <div className="min-h-dvh">
-            <div className="sticky top-0 z-20 bg-page/95 backdrop-blur pt-[env(safe-area-inset-top)]">
-                <div className="flex items-center gap-2 px-2 sm:px-4 h-16 max-w-3xl">
-                    <Link href="/transactions" aria-label={t('transactions.back')} className="p-2.5 rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors">
-                        <Icons.ChevronLeft className="w-5 h-5" />
-                    </Link>
-                    <h1 className="text-lg sm:text-xl font-bold text-ink truncate">{t('transactions.detailsTitle')}</h1>
-                </div>
-            </div>
-
-            <div className="max-w-3xl px-4 pb-28 lg:pb-8">
+            <Page title={t('transactions.detailsTitle')} back={{ href: '/transactions', label: t('transactions.back') }}>
                 {status === 'loading' && (
                     <div className="space-y-4 animate-pulse" aria-hidden="true">
                         <div className="h-44 rounded-2xl bg-surface" />
@@ -97,47 +88,49 @@ export default function TransactionDetailsPage() {
                 )}
 
                 {status === 'ready' && transaction && (
-                    <div className="space-y-4">
-                        <section className="p-6 rounded-2xl bg-card border border-line text-center animate-list-in">
-                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${isIncome ? 'bg-brand/10 text-accent' : 'bg-danger/10 text-danger'}`}>
-                                {isIncome ? <Icons.ArrowDown className="w-3.5 h-3.5" /> : <Icons.ArrowUp className="w-3.5 h-3.5" />}
-                                {t(`transactions.${transaction.type}`)}
-                            </span>
-                            <p className={`mt-3 text-3xl sm:text-4xl font-bold tabular-nums break-words ${isIncome ? 'text-accent' : 'text-danger'}`}>
-                                {isIncome ? '+' : '-'}{formatCurrency(Number(transaction.amount))}
-                            </p>
-                            <div className="mt-6 flex justify-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsEditing(true)}
-                                    className="flex-1 sm:flex-none sm:min-w-32 h-11 px-4 flex items-center justify-center gap-2 rounded-xl border border-line-strong text-sm font-semibold text-ink hover:bg-surface transition-colors"
-                                >
-                                    <Icons.Pencil className="w-4 h-4" />
-                                    {t('common.edit')}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsConfirming(true)}
-                                    className="flex-1 sm:flex-none sm:min-w-32 h-11 px-4 flex items-center justify-center gap-2 rounded-xl border border-danger/30 text-sm font-semibold text-danger hover:bg-danger/10 transition-colors"
-                                >
-                                    <Icons.Trash className="w-4 h-4" />
-                                    {t('common.delete')}
-                                </button>
-                            </div>
-                        </section>
+                    <div className="grid lg:grid-cols-5 items-start gap-4 lg:gap-6">
+                        <div className="lg:col-span-3 min-w-0 space-y-4 lg:space-y-6">
+                            <section className="p-6 rounded-2xl bg-card border border-line text-center animate-list-in">
+                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${isIncome ? 'bg-brand/10 text-accent' : 'bg-danger/10 text-danger'}`}>
+                                    {isIncome ? <Icons.ArrowDown className="w-3.5 h-3.5" /> : <Icons.ArrowUp className="w-3.5 h-3.5" />}
+                                    {t(`transactions.${transaction.type}`)}
+                                </span>
+                                <p className={`mt-3 text-3xl sm:text-4xl font-bold tabular-nums break-words ${isIncome ? 'text-accent' : 'text-danger'}`}>
+                                    {isIncome ? '+' : '-'}{formatCurrency(Number(transaction.amount))}
+                                </p>
+                                <div className="mt-6 flex justify-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditing(true)}
+                                        className="flex-1 sm:flex-none sm:min-w-32 h-11 px-4 flex items-center justify-center gap-2 rounded-xl border border-line-strong text-sm font-semibold text-ink hover:bg-surface transition-colors"
+                                    >
+                                        <Icons.Pencil className="w-4 h-4" />
+                                        {t('common.edit')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsConfirming(true)}
+                                        className="flex-1 sm:flex-none sm:min-w-32 h-11 px-4 flex items-center justify-center gap-2 rounded-xl border border-danger/30 text-sm font-semibold text-danger hover:bg-danger/10 transition-colors"
+                                    >
+                                        <Icons.Trash className="w-4 h-4" />
+                                        {t('common.delete')}
+                                    </button>
+                                </div>
+                            </section>
 
-                        <section className="px-4 sm:px-5 rounded-2xl bg-card border border-line animate-list-in" style={{ '--i': 1 } as React.CSSProperties}>
-                            <dl className="divide-y divide-line">
-                                {rows.map((row) => (
-                                    <div key={row.label} className="py-3.5 flex justify-between gap-6 text-sm">
-                                        <dt className="shrink-0 text-muted">{row.label}</dt>
-                                        <dd className="min-w-0 text-right font-medium text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{row.value}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </section>
+                            <section className="px-4 sm:px-5 rounded-2xl bg-card border border-line animate-list-in" style={{ '--i': 1 } as React.CSSProperties}>
+                                <dl className="divide-y divide-line">
+                                    {rows.map((row) => (
+                                        <div key={row.label} className="py-3.5 flex justify-between gap-6 text-sm">
+                                            <dt className="shrink-0 text-muted">{row.label}</dt>
+                                            <dd className="min-w-0 text-right font-medium text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{row.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </section>
+                        </div>
 
-                        <section className="p-4 sm:p-5 rounded-2xl bg-card border border-line animate-list-in" style={{ '--i': 2 } as React.CSSProperties}>
+                        <section className="lg:col-span-2 min-w-0 p-4 sm:p-5 rounded-2xl bg-card border border-line animate-list-in" style={{ '--i': 2 } as React.CSSProperties}>
                             <h2 className="mb-3 font-semibold text-ink">
                                 {t('files.label')} <span className="text-subtle font-normal">({files.length})</span>
                             </h2>
@@ -147,7 +140,7 @@ export default function TransactionDetailsPage() {
                         </section>
                     </div>
                 )}
-            </div>
+            </Page>
 
             {isEditing && transaction && (
                 <TransactionModal

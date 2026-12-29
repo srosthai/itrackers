@@ -16,14 +16,14 @@ export interface CashflowPoint {
     expense: number;
 }
 
-export interface CategorySpend {
+export interface CategoryTotal {
     categoryId: string;
     amount: number;
 }
 
 const toCents = (amount: number | string) => Math.round((Number(amount) || 0) * 100);
 
-export function buildSeries(transactions: DashboardTransaction[], keys: string[]): CashflowPoint[] {
+function buildSeries(transactions: DashboardTransaction[], keys: string[]): CashflowPoint[] {
     const points = new Map(keys.map((key) => [key, { key, income: 0, expense: 0 }]));
     const keyLength = keys[0]?.length ?? 10;
 
@@ -50,18 +50,24 @@ export function getChange(current: number, previous: number): number | null {
     return previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100;
 }
 
+/** Total per category for one type, biggest first. */
+function getCategoryTotals(transactions: DashboardTransaction[], type: DashboardTransaction['type']): CategoryTotal[] {
+    const totals = new Map<string, number>();
+    for (const tx of transactions) {
+        if (tx.type !== type) continue;
+        const id = tx.categoryId || '';
+        totals.set(id, (totals.get(id) ?? 0) + toCents(tx.amount));
+    }
+    return [...totals]
+        .map(([categoryId, cents]) => ({ categoryId, amount: cents / 100 }))
+        .sort((a, b) => b.amount - a.amount);
+}
+
 export function buildDashboard(transactions: DashboardTransaction[], month: string, today: string) {
     const inMonth = (target: string) => transactions.filter((tx) => String(tx.date).startsWith(target));
     const monthTransactions = inMonth(month);
     const current = getTotals(monthTransactions);
     const previous = getTotals(inMonth(addMonths(month, -1)));
-
-    const spend = new Map<string, number>();
-    for (const tx of monthTransactions) {
-        if (tx.type !== 'expense') continue;
-        const id = tx.categoryId || '';
-        spend.set(id, (spend.get(id) ?? 0) + toCents(tx.amount));
-    }
 
     const year = month.slice(0, 4);
 
@@ -80,9 +86,8 @@ export function buildDashboard(transactions: DashboardTransaction[], month: stri
             ),
             year: buildSeries(transactions, Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`)),
         },
-        spendByCategory: [...spend]
-            .map(([categoryId, cents]): CategorySpend => ({ categoryId, amount: cents / 100 }))
-            .sort((a, b) => b.amount - a.amount),
+        spendByCategory: getCategoryTotals(monthTransactions, 'expense'),
+        incomeByCategory: getCategoryTotals(monthTransactions, 'income'),
     };
 }
 

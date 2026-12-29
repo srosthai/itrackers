@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toISODate } from '@/lib/date';
-import type { CategorySpend, DashboardData } from '@/lib/dashboard';
+import type { CategoryTotal, DashboardData } from '@/lib/dashboard';
 
 export interface RecentTransaction {
     transactionId: string;
@@ -20,10 +20,14 @@ export interface RecentTransaction {
     note: string;
 }
 
+/** The name is null for transactions without a category */
+export type NamedCategoryTotal = CategoryTotal & { name: string | null };
+
 interface DashboardResponse {
     stats: DashboardData['stats'];
     cashflow: DashboardData['cashflow'];
-    spendByCategory: (CategorySpend & { name: string | null })[];
+    spendByCategory: NamedCategoryTotal[];
+    incomeByCategory: NamedCategoryTotal[];
     recentTransactions: RecentTransaction[];
 }
 
